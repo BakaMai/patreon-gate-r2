@@ -102,7 +102,7 @@ $fontTitle = New-Object System.Drawing.Font("Microsoft YaHei UI", 13, [System.Dr
 $form.Font = $fontMain
 
 $lblHeader = New-Object System.Windows.Forms.Label
-$lblHeader.Text = if ($IsR2Edition) { "🚀 Patreon Gate R2 一键配置器 (自动建 KV + R2 + 部署加密密钥)" } else { "🚀 Patreon Gate Lite 一键配置器 (自动建 KV + 部署加密密钥)" }
+$lblHeader.Text = if ($IsR2Edition) { "★ Patreon Gate R2 一键配置器 (自动建 KV + R2 + 部署加密密钥)" } else { "★ Patreon Gate Lite 一键配置器 (自动建 KV + 部署加密密钥)" }
 $lblHeader.Font = $fontTitle
 $lblHeader.ForeColor = [System.Drawing.Color]::FromArgb(56, 189, 248)
 $lblHeader.Location = New-Object System.Drawing.Point(22, 16)
@@ -163,7 +163,7 @@ $tbCfToken = Add-FieldRow -Y 126 -LabelText "1. Cloudflare API Token (粘贴刚�
 $tbWorkerName = Add-FieldRow -Y 182 -LabelText "2. 给您的发链门禁起个英文名 (仅限小写字母/数字/横杠，如 my-mod-vip)：" -DefaultVal $DefaultWorkerName
 $tbCustomDomain = Add-FieldRow -Y 238 -LabelText "3. 绑定自定义二级域名 (选填，如 dl.你的域名.com；没有域名请直接留空用免费 workers.dev)：" -DefaultVal ""
 $tbClientId = Add-FieldRow -Y 294 -LabelText "4. Patreon Client ID (粘贴 Patreon 开发者页第 1 行)："
-$tbClientSecret = Add-FieldRow -Y 350 -LabelText "5. Patreon Client Secret (粘贴第 2 行 Secret —— ⚠️严禁粘贴下方 Access Token！)：" -IsSecret $true
+$tbClientSecret = Add-FieldRow -Y 350 -LabelText "5. Patreon Client Secret (粘贴第 2 行 Secret —— [注意]严禁粘贴下方 Access Token！)：" -IsSecret $true
 $tbCreatorEmail = Add-FieldRow -Y 406 -LabelText "6. 您本人登录 Patreon 的邮箱 (CREATOR_EMAIL，用于首次登录自动锁死后台权限)："
 
 $btnDeploy = New-Object System.Windows.Forms.Button
@@ -179,7 +179,7 @@ $btnDeploy.FlatStyle = "Flat"
 $form.Controls.Add($btnDeploy)
 
 $btnCopyCb = New-Object System.Windows.Forms.Button
-$btnCopyCb.Text = "📋 复制回调网址"
+$btnCopyCb.Text = "复制回调网址"
 $btnCopyCb.Enabled = $false
 $btnCopyCb.Location = New-Object System.Drawing.Point(424, 468)
 $btnCopyCb.Size = New-Object System.Drawing.Size(198, 40)
@@ -202,6 +202,22 @@ $form.Controls.Add($tbLog)
 
 $script:FinalCallbackUrl = ""
 
+
+function Set-SafeClipboard([string]$text) {
+    if (-not $text) { return $false }
+    try {
+        [System.Windows.Forms.Clipboard]::SetDataObject($text, $true, 10, 80)
+        return $true
+    } catch {
+        try {
+            Set-Clipboard -Value $text -ErrorAction Stop
+            return $true
+        } catch {
+            return $false
+        }
+    }
+}
+
 function Write-GuiLog([string]$msg) {
     $ts = (Get-Date).ToString("HH:mm:ss")
     $tbLog.AppendText("`r`n[$ts] $msg")
@@ -210,7 +226,7 @@ function Write-GuiLog([string]$msg) {
 
 $btnCopyCb.Add_Click({
     if ($script:FinalCallbackUrl) {
-        [System.Windows.Forms.Clipboard]::SetText($script:FinalCallbackUrl)
+        [void](Set-SafeClipboard $script:FinalCallbackUrl)
         [System.Windows.Forms.MessageBox]::Show("已复制到剪贴板：`n$($script:FinalCallbackUrl)`n`n请粘贴到 Patreon 开发者页面的 Redirect URIs 中！", "复制成功", "OK", "Information") | Out-Null
     }
 })
@@ -327,12 +343,12 @@ $btnDeploy.Add_Click({
 
         $script:FinalCallbackUrl = "$baseOrigin/auth/callback"
         $adminUrl = "$baseOrigin/admin"
-        [System.Windows.Forms.Clipboard]::SetText($script:FinalCallbackUrl)
         $btnCopyCb.Enabled = $true
+        [void](Set-SafeClipboard $script:FinalCallbackUrl)
         Write-GuiLog "✅ 全部配置完成！回调地址已自动复制: $($script:FinalCallbackUrl)"
 
         $ans = [System.Windows.Forms.MessageBox]::Show(
-            "🎉 一键配置成功！`n`n1. 您的专属 Patreon 回调网址（已自动复制到剪贴板！）：`n$($script:FinalCallbackUrl)`n⚠️ 请务必确认已将此网址粘贴进 Patreon 开发者后台的 Redirect URIs 中！`n`n2. 您的创作者管理后台：`n$adminUrl`n`n是否立即在浏览器中打开管理后台？",
+            "一键配置成功！`n`n1. 您的专属 Patreon 回调网址（已自动复制到剪贴板！）：`n$($script:FinalCallbackUrl)`n[注意] 请务必确认已将此网址粘贴进 Patreon 开发者后台的 Redirect URIs 中！`n`n2. 您的创作者管理后台：`n$adminUrl`n`n是否立即在浏览器中打开管理后台？",
             "部署成功",
             "YesNo",
             "Information"
