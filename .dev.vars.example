@@ -1,0 +1,6 @@
+# Local development variables (Copy this file to .dev.vars for local testing)
+# NEVER commit .dev.vars to GitHub!
+
+PATREON_CLIENT_ID="your_patreon_client_id_here"
+PATREON_CLIENT_SECRET="your_patreon_client_secret_here"
+CREATOR_EMAIL="your_patreon_login_email@example.com"

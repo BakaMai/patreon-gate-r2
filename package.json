@@ -1,0 +1,20 @@
+{
+  "name": "patreon-gate-r2",
+  "version": "1.0.0",
+  "description": "Zero-Database Patreon OAuth 2.0 Gate + Free 10GB Cloudflare R2 MOD Hosting & Self-Destructing IP-Bound Direct Downloads (5 Languages)",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node local-server.mjs",
+    "build": "node scripts/build-single-file.mjs"
+  },
+  "keywords": [
+    "patreon",
+    "patreon-api-v2",
+    "cloudflare-workers",
+    "cloudflare-r2",
+    "workers-kv",
+    "oauth2",
+    "mod-hosting"
+  ]
+}

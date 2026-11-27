@@ -1,0 +1,15 @@
+# Never commit personal credentials, local KV/R2 stores, or personal Wrangler configs
+.dev.vars
+.env
+.env.*
+!.dev.vars.example
+wrangler.toml
+wrangler.json
+wrangler.jsonc
+rewards.config.json
+data/
+.wrangler/
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

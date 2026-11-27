@@ -1,0 +1,14 @@
+# Optional CLI config (Zero-code creators do NOT need this file — just paste worker.js in Cloudflare Dashboard!)
+# If deploying via Wrangler CLI: copy to wrangler.toml and fill in your KV id and R2 bucket_name.
+
+name = "patreon-gate-r2"
+main = "src/index.mjs"
+compatibility_date = "2026-03-01"
+
+[[kv_namespaces]]
+binding = "GATE_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+[[r2_buckets]]
+binding = "GATE_R2"
+bucket_name = "REPLACE_WITH_YOUR_R2_BUCKET_NAME"
