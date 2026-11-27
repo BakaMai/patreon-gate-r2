@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "start": "node local-server.mjs",
-    "build": "node scripts/build-single-file.mjs"
+    "build": "node scripts/build-single-file.mjs",
+    "deploy": "wrangler deploy"
   },
   "keywords": [
     "patreon",
@@ -16,5 +17,24 @@
     "workers-kv",
     "oauth2",
     "mod-hosting"
-  ]
+  ],
+  "cloudflare": {
+    "bindings": {
+      "GATE_KV": {
+        "description": "Storage for reward links & 90-day English delivery proofs / 存储网盘配置与90天英文发货存证"
+      },
+      "GATE_R2": {
+        "description": "Free 10GB R2 bucket for hosting MOD packages / 存放 MOD 压缩包的免费 10GB R2 存储桶"
+      },
+      "PATREON_CLIENT_ID": {
+        "description": "Patreon Portal Line 1: Client ID / 粘贴 Patreon 开发者页面第 1 行的 Client ID"
+      },
+      "PATREON_CLIENT_SECRET": {
+        "description": "Patreon Portal Line 2: Client Secret (NEVER paste Creator's Access Token!) / 粘贴第 2 行 Client Secret（严禁填下方 Access Token！）"
+      },
+      "CREATOR_EMAIL": {
+        "description": "Your Patreon login email (auto-locks /admin to you) / 您本人登录 Patreon 的邮箱"
+      }
+    }
+  }
 }

@@ -28,7 +28,25 @@
 
 ---
 
-## 🚀 保姆级 5 分钟纯网页部署教程（无需安装任何软件）
+## ⚡ 零经验作者专属：两种「全自动一键配置」方式（免手动绑库！）
+
+> 前提：请先自行注册并登录好你的 **Cloudflare 账号**，并在 [Patreon 开发者页面](https://www.patreon.com/portal/registration/register-clients) 点 `Create Client` 领好前两行 `Client ID` 与 `Client Secret`。
+
+### 方式 A：Windows 本地双击《OneClick-Setup.bat》图形配置器 ⭐ 最推荐小白使用
+无需安装任何编程环境（利用 Win10/11 系统自带组件运行）：
+1. 在本页面右上角点 `Code → Download ZIP` 下载解压到电脑；
+2. 双击运行根目录下的 **[`OneClick-Setup.bat`](./OneClick-Setup.bat)** 弹出中文可视化窗口；
+3. 点窗口上的 **「① 点此打开 Cloudflare 生成配置令牌」**（权限已为您自动勾选好，点确认复制即可）；
+4. 填好令牌、Patreon 的两串码和你的 Patreon 邮箱，点 **「⚡ 开始一键全自动创建存储并上线」**——**5 秒自动建好 `GATE_KV`、`GATE_R2` 云盘桶、加密机密并自动把回调地址复制进剪贴板**！
+
+### 方式 B：Cloudflare 官方网页一键部署按钮（适合仓库公开后使用）
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/BakaMai/patreon-gate-r2)
+
+点击上方橙色按钮，Cloudflare 官方向导会自动创建绑定存储并弹出 3 个密钥输入框，填完点 Deploy 即可上线，最后记得把生成的 `https://你的域名/auth/callback` 填回 Patreon 开发者页的 `Redirect URIs`！
+
+---
+
+## 🛠️ 备选：纯手动网页分步部署教程（无需安装任何软件）
 
 > ⚠️ **关于 R2 开通提示**：Cloudflare 首次启用 R2 功能时要求在账号里绑定一张银行卡/PayPal 做实名防滥用验证，但只要存储总体积不超过 **10.00 GB**（后台有醒目剩余空间进度条），**账单永远是 \$0.00**！
 

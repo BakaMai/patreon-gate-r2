@@ -17,7 +17,21 @@
 
 ---
 
-## 🚀 5-Minute Browser Setup (Zero Software Required)
+## ⚡ Zero-Experience One-Click Auto-Setup (2 Easy Ways)
+
+> Prerequisite: Register your own **Cloudflare account** and create an OAuth Client (API v2) at [Patreon Developer Portal](https://www.patreon.com/portal/registration/register-clients) to get your `Client ID` and `Client Secret`.
+
+### Option A: Official "Deploy to Cloudflare" Web Button
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/BakaMai/patreon-gate-r2)
+
+Automatically provisions `GATE_KV` + `GATE_R2` bucket and prompts for your 3 encrypted secrets in one guided web screen! Afterwards, paste your `https://<your-domain>/auth/callback` into Patreon's `Redirect URIs`.
+
+### Option B: Windows Zero-Dependency GUI Configurator (`OneClick-Setup.bat`)
+Download ZIP → extract → double-click **[`OneClick-Setup.bat`](./OneClick-Setup.bat)** on Windows 10/11 (no Node.js or CLI required). Click button ① to generate a pre-scoped Cloudflare token, fill in the form, and click Deploy!
+
+---
+
+## 🛠️ Manual Browser Setup (Zero Software Required)
 
 1. **Create KV & R2**: In [Cloudflare Dashboard](https://dash.cloudflare.com/), create 1 **KV Namespace** and 1 **R2 Bucket**.
 2. **Deploy `worker.js`**: Create a new Worker → **Edit code** → paste **[`worker.js`](./worker.js)** → **Deploy**.

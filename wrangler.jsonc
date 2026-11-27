@@ -1,0 +1,18 @@
+// Official configuration for Cloudflare "Deploy to Cloudflare" 1-click button & Wrangler CLI
+{
+  "name": "patreon-gate-r2",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-03-01",
+  "kv_namespaces": [
+    {
+      "binding": "GATE_KV",
+      "id": "00000000000000000000000000000000"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "GATE_R2",
+      "bucket_name": "patreon-gate-mods"
+    }
+  ]
+}

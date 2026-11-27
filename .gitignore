@@ -5,7 +5,6 @@
 !.dev.vars.example
 wrangler.toml
 wrangler.json
-wrangler.jsonc
 rewards.config.json
 data/
 .wrangler/
