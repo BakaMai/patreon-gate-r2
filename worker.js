@@ -1059,6 +1059,7 @@ const KV_DELIVERY_KEY = "gate_deliveries_en_v1"; // 独立 90 天纯英文成功
 const MAX_STORED_DELIVERIES = 1000; // 存满 1000 个独立 (UID+作品) 仅约 350KB，远低于 KV 单键 25MB 上限
 const RECENT_UI_LIMIT = 100;
 const R2_FREE_QUOTA_BYTES = 10_000_000_000; // Cloudflare R2 Free Tier: 10.00 GB (10^9 Decimal Bytes)
+const R2_SAFE_UPLOAD_CAP_BYTES = 9_850_000_000; // 9.85 GB Hard Kill Switch below 10.00 GB free cap
 const DEFAULT_DL_TTL_MINUTES = 15; // Default signed download link expiry: 15 minutes
 const NEW_BADGE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000; // Files uploaded within 7 days get NEW badge // 实时动态与后台单页展示上限 100 条（CSV 可导出全量 90 天成功存证）
 
@@ -2816,6 +2817,15 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       if (!fileList || fileList.length === 0) return;
       const queue = Array.from(fileList);
       document.getElementById("r2FileInput").value = "";
+
+      const totalBatchBytes = queue.reduce((acc, f) => acc + (f.size || 0), 0);
+      if ((r2State.usedBytes || 0) + totalBatchBytes > 9850000000) {
+        alert(STATE.lang === "zh"
+          ? "⛔ 免费额度保护拉闸 (9.85 GB Kill Switch)：本次上传后网盘将接近 10.00 GB 免费上限，系统已自动拦截以确保 0 账单！请先删除部分旧版 MOD 再上传。"
+          : "⛔ Free-Tier Kill Switch (9.85 GB): Uploading these files would approach the 10.00 GB Cloudflare R2 free limit. Upload blocked to guarantee $0 billing — please delete older MODs first.");
+        return;
+      }
+
       syncDomToState();
 
       const targetPrefix = (activeR2Folder !== "__ALL__" && activeR2Folder !== "__ROOT__") ? (activeR2Folder + "/") : "";
@@ -2846,7 +2856,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
           updateUi(0);
 
           if (file.size <= CHUNK_SIZE) {
-            const resp = await fetch("/admin/api/r2/upload-single?key=" + encodeURIComponent(destKey) + "&type=" + encodeURIComponent(mime), {
+            const resp = await fetch("/admin/api/r2/upload-single?key=" + encodeURIComponent(destKey) + "&type=" + encodeURIComponent(mime) + "&size=" + file.size, {
               method: "POST",
               headers: { "X-CSRF-Token": STATE.csrfToken, "Content-Type": mime },
               body: file,
@@ -2859,7 +2869,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
             const initResp = await fetch("/admin/api/r2/mpu-create", {
               method: "POST",
               headers: { "Content-Type": "application/json", "X-CSRF-Token": STATE.csrfToken },
-              body: JSON.stringify({ key: destKey, contentType: mime }),
+              body: JSON.stringify({ key: destKey, contentType: mime, size: file.size }),
               signal,
             });
             const initJson = await initResp.json().catch(() => ({}));
@@ -3545,7 +3555,7 @@ export default {
     const adminCookieName = getAdminCookieName(isHttps);
     const cookieHeader = request.headers.get("Cookie");
     const lang = detectLang(request, getCookie(cookieHeader, "gate_lang"));
-    const userAgent = env.APP_USER_AGENT || "PatreonGateLite/1.0 (+https://github.com/BakaMai/patreon-gate-r2)";
+    const userAgent = env.APP_USER_AGENT || "PatreonGateR2/1.0 (+https://github.com/BakaMai/patreon-gate-r2)";
     const redirectUri = getRedirectUri(env, url);
     const stateSecret = getSigningSecret(env, "oauth-state");
     const adminSecret = getSigningSecret(env, "admin-session");
@@ -3877,6 +3887,15 @@ export default {
 
       if (url.pathname === "/admin/api/r2/upload-single") {
         const key = sanitizeR2Key(url.searchParams.get("key") || "");
+        const incomingBytes = Math.max(0, Number(url.searchParams.get("size") || request.headers.get("content-length") || 0));
+        const curQuota = await listR2ModsAndQuota(env, preConfig?.r2Folders || []);
+        const existingObj = (curQuota.files || []).find((f) => f.key === key);
+        if ((curQuota.usedBytes || 0) - (existingObj?.size || 0) + incomingBytes > R2_SAFE_UPLOAD_CAP_BYTES) {
+          return Response.json(
+            { ok: false, error: "R2 Free-Tier Kill Switch: upload would exceed 9.85 GB safe ceiling (10.00 GB free limit). Delete older MODs first." },
+            { status: 403 },
+          );
+        }
         const contentType = url.searchParams.get("type") || "application/octet-stream";
         await env.GATE_R2.put(key, request.body, { httpMetadata: { contentType } });
         return Response.json({ ok: true, key });
@@ -3885,6 +3904,15 @@ export default {
       if (url.pathname === "/admin/api/r2/mpu-create") {
         const body = await request.json().catch(() => ({}));
         const key = sanitizeR2Key(body?.key || "");
+        const incomingBytes = Math.max(0, Number(body?.size || 0));
+        const curQuota = await listR2ModsAndQuota(env, preConfig?.r2Folders || []);
+        const existingObj = (curQuota.files || []).find((f) => f.key === key);
+        if ((curQuota.usedBytes || 0) - (existingObj?.size || 0) + incomingBytes > R2_SAFE_UPLOAD_CAP_BYTES) {
+          return Response.json(
+            { ok: false, error: "R2 Free-Tier Kill Switch: upload would exceed 9.85 GB safe ceiling (10.00 GB free limit). Delete older MODs first." },
+            { status: 403 },
+          );
+        }
         const contentType = String(body?.contentType || "application/octet-stream");
         const mpu = await env.GATE_R2.createMultipartUpload(key, { httpMetadata: { contentType } });
         return Response.json({ ok: true, key: mpu.key, uploadId: mpu.uploadId });
