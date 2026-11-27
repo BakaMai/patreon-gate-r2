@@ -1,9 +1,9 @@
 @echo off
 chcp 65001 >nul
-title Patreon Gate R2 - Cloudflare One-Click Configurator
-powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File "%~dp0scripts\cf-deploy-gui.ps1"
+title Patreon Gate R2 - One-Click Cloudflare Configurator
+powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -Command "Unblock-File -LiteralPath '%~dp0scripts\cf-deploy-gui.ps1' -ErrorAction SilentlyContinue; & '%~dp0scripts\cf-deploy-gui.ps1'"
 if errorlevel 1 (
   echo.
-  echo [!] PowerShell exited with an error. Press any key to close...
-  pause >nul
+  echo [!] Launch failed. Please make sure all files from the ZIP were extracted to a folder before running OneClick-Setup.bat.
+  pause
 )
