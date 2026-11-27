@@ -1516,7 +1516,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
     }
 
     function fmtTpl(tpl, vars) {
-      return String(tpl || "").replace(/\{(\w+)\}/g, (_, k) => String((vars && vars[k]) ?? ""));
+      return String(tpl || "").replace(/\\{(\\w+)\\}/g, (_, k) => String((vars && vars[k]) ?? ""));
     }
 
     function getAllKnownFolders() {
