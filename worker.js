@@ -38,6 +38,10 @@ const FRONT_I18N = {
     r2_no_match: "No MOD files match your search.",
     r2_new_badge: "NEW",
     btn_dl_r2: "⬇️ Download",
+    btn_dl_prep: "⏳ Preparing ({sec}s)...",
+    btn_dl_started: "✅ Starting...",
+    dl_prep_banner: "⏳ Preparing your dedicated download — starting automatically in {sec}s...",
+    dl_started_banner: "✅ Download started! Please check your browser's download bar.",
     r2_exp_hint: "⏱️ Personal download links expire in {mins} min{ipNote}. Sharing in groups will fail.",
     r2_ip_bound_note: " (locked to your current IP)",
     dl_expired_title: "Download Link Expired",
@@ -112,6 +116,10 @@ const FRONT_I18N = {
     r2_no_match: "没有找到匹配的 MOD 文件。",
     r2_new_badge: "最新",
     btn_dl_r2: "⬇️ 立即下载",
+    btn_dl_prep: "⏳ 准备中 ({sec}s)...",
+    btn_dl_started: "✅ 已开始下载",
+    dl_prep_banner: "⏳ 您的专属高速下载正在准备中，将在 {sec} 秒后自动开始下载...",
+    dl_started_banner: "✅ 下载已启动！请留意浏览器右上角下载栏。",
     r2_exp_hint: "⏱️ 专属动态直链将在 {mins} 分钟后自动作废{ipNote}，转发群聊无效。",
     r2_ip_bound_note: "（已绑定您当前的网络 IP）",
     dl_expired_title: "临时下载直链已过期",
@@ -186,6 +194,10 @@ const FRONT_I18N = {
     r2_no_match: "找不到相符的 MOD 檔案。",
     r2_new_badge: "最新",
     btn_dl_r2: "⬇️ 立即下載",
+    btn_dl_prep: "⏳ 準備中 ({sec}s)...",
+    btn_dl_started: "✅ 已開始下載",
+    dl_prep_banner: "⏳ 您的專屬高速下載正在準備中，將在 {sec} 秒後自動開始下載...",
+    dl_started_banner: "✅ 下載已啟動！請留意瀏覽器下載列。",
     r2_exp_hint: "⏱️ 專屬動態直連將在 {mins} 分鐘後自動作廢{ipNote}，轉發無效。",
     r2_ip_bound_note: "（已綁定您目前的網路 IP）",
     dl_expired_title: "臨時下載連結已過期",
@@ -260,6 +272,10 @@ const FRONT_I18N = {
     r2_no_match: "一致する MOD ファイルが見つかりません。",
     r2_new_badge: "NEW",
     btn_dl_r2: "⬇️ ダウンロード",
+    btn_dl_prep: "⏳ 準備中 ({sec}秒)...",
+    btn_dl_started: "✅ 開始しました",
+    dl_prep_banner: "⏳ 専用ダウンロードを準備しています。あと {sec} 秒で自動的に開始されます...",
+    dl_started_banner: "✅ ダウンロードを開始しました！ブラウザのダウンロード欄をご確認ください。",
     r2_exp_hint: "⏱️ この専用リンクは {mins} 分後に自動失効します{ipNote}（共有・転載無効）。",
     r2_ip_bound_note: "（現在の IP アドレスに固定）",
     dl_expired_title: "ダウンロードリンクの有効期限切れ",
@@ -334,6 +350,10 @@ const FRONT_I18N = {
     r2_no_match: "검색어와 일치하는 MOD 파일이 없습니다.",
     r2_new_badge: "NEW",
     btn_dl_r2: "⬇️ 다운로드",
+    btn_dl_prep: "⏳ 준비 중 ({sec}초)...",
+    btn_dl_started: "✅ 다운로드 시작됨",
+    dl_prep_banner: "⏳ 전용 다운로드를 준비 중입니다. {sec}초 후 자동으로 시작됩니다...",
+    dl_started_banner: "✅ 다운로드가 시작되었습니다! 브라우저 다운로드 목록을 확인해 주세요.",
     r2_exp_hint: "⏱️ 이 전용 링크는 {mins}분 후 자동 만료됩니다{ipNote} (공유 작동 불가).",
     r2_ip_bound_note: " (현재 접속 IP에 고정됨)",
     dl_expired_title: "다운로드 링크 만료됨",
@@ -1842,6 +1862,17 @@ function renderFrontPage(lang, pageTitle, viewSpec, { status = 200, extraHeaders
       border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 5px; font-size: 11px;
       font-weight: 700; padding: 1px 6px; margin-right: 6px;
     }
+    .dl-prep-box {
+      background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 11px; padding: 11px 14px; margin: 12px 0;
+    }
+    .dl-prep-bar {
+      width: 100%; height: 6px; background: #0f172a; border-radius: 999px; overflow: hidden; margin-top: 8px;
+    }
+    .dl-prep-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #22c55e);
+      transition: width 1s linear;
+    }
     .meta {
       font-size: 12.5px; color: #94a3b8; margin-top: 22px; border-top: 1px solid #334155;
       padding-top: 14px; line-height: 1.6;
@@ -1878,6 +1909,81 @@ function renderFrontPage(lang, pageTitle, viewSpec, { status = 200, extraHeaders
       });
     }
     let frontModQuery = "";
+    let activeDlTimer = null;
+    function startModDownload(ev, btn) {
+      if (ev && (ev.ctrlKey || ev.metaKey || ev.shiftKey || (typeof ev.button === "number" && ev.button !== 0))) return true;
+      if (ev) ev.preventDefault();
+      if (btn.getAttribute("data-busy") === "1") return false;
+      const url = btn.getAttribute("href");
+      const fileName = decodeURIComponent(btn.getAttribute("data-fn") || "");
+      const cur = document.getElementById("langSelect").value;
+      const t = DATA.dict[cur] || DATA.dict.en;
+      const origLabel = btn.textContent;
+      btn.setAttribute("data-busy", "1");
+      btn.style.opacity = "0.85";
+      btn.style.pointerEvents = "none";
+      btn.style.background = "#d97706";
+
+      let authFailed = false;
+      const warmPromise = fetch(url, { method: "HEAD", credentials: "same-origin" })
+        .then((r) => {
+          if (r && r.status >= 400) authFailed = true;
+          return r;
+        })
+        .catch(() => null);
+
+      const banner = document.getElementById("dlPrepBanner");
+      const bannerTxt = document.getElementById("dlPrepTxt");
+      const bannerFill = document.getElementById("dlPrepFill");
+      if (banner) banner.style.display = "block";
+      if (activeDlTimer) clearInterval(activeDlTimer);
+
+      let secLeft = 5;
+      const updateTick = () => {
+        btn.textContent = fmt(t.btn_dl_prep || "⏳ {sec}s...", { sec: secLeft });
+        if (bannerTxt) {
+          bannerTxt.textContent = (fileName ? ("📦 " + fileName + " — ") : "") + fmt(t.dl_prep_banner || "Starting in {sec}s...", { sec: secLeft });
+        }
+        if (bannerFill) {
+          bannerFill.style.width = Math.round(((5 - secLeft) / 5) * 100) + "%";
+        }
+      };
+      updateTick();
+      requestAnimationFrame(() => { if (bannerFill) bannerFill.style.width = "20%"; });
+
+      activeDlTimer = setInterval(async () => {
+        if (authFailed) {
+          clearInterval(activeDlTimer);
+          activeDlTimer = null;
+          window.location.assign(url);
+          return;
+        }
+        secLeft--;
+        if (secLeft > 0) {
+          updateTick();
+          if (bannerFill) bannerFill.style.width = Math.min(100, Math.round(((6 - secLeft) / 5) * 100)) + "%";
+          return;
+        }
+        clearInterval(activeDlTimer);
+        activeDlTimer = null;
+        if (bannerFill) bannerFill.style.width = "100%";
+        await Promise.race([warmPromise, new Promise((r) => setTimeout(r, 1200))]);
+        btn.style.background = "#16a34a";
+        btn.textContent = t.btn_dl_started || "✅ Starting...";
+        if (bannerTxt) {
+          bannerTxt.textContent = (fileName ? ("📦 " + fileName + " — ") : "") + (t.dl_started_banner || "✅ Download started!");
+        }
+        window.location.assign(url);
+        setTimeout(() => {
+          btn.removeAttribute("data-busy");
+          btn.style.opacity = "";
+          btn.style.pointerEvents = "";
+          btn.style.background = "#0284c7";
+          btn.textContent = origLabel;
+        }, 3500);
+      }, 1000);
+      return false;
+    }
     function onFrontModSearch(val) {
       frontModQuery = String(val || "");
       const cur = document.getElementById("langSelect").value;
@@ -1923,7 +2029,7 @@ function renderFrontPage(lang, pageTitle, viewSpec, { status = 200, extraHeaders
                 </div>
                 <div style="color:#94a3b8;font-size:12px;margin-top:2px">\${esc(d.sizeHuman)} · \${esc((d.uploaded || "").slice(0, 10))}</div>
               </div>
-              <a class="btn" style="margin:0;padding:7px 14px;font-size:13px;white-space:nowrap;background:#0284c7" href="\${esc(d.url)}">\${esc(t.btn_dl_r2)}</a>
+              <a class="btn" style="margin:0;padding:7px 14px;font-size:13px;white-space:nowrap;background:#0284c7" data-fn="\${encodeURIComponent(d.name)}" onclick="return startModDownload(event, this)" href="\${esc(d.url)}">\${esc(t.btn_dl_r2)}</a>
             </div>
           \`).join("");
           const r2BlockHtml = allR2.length > 0
@@ -1956,6 +2062,10 @@ function renderFrontPage(lang, pageTitle, viewSpec, { status = 200, extraHeaders
         box.innerHTML = \`
           <h1>\${esc(fmt(t.ok_welcome, { name: s.userName }))}</h1>
           <p>\${esc(t.ok_verified_tier)} <strong>\${esc(tierSummary)}</strong></p>
+          <div id="dlPrepBanner" class="dl-prep-box" style="display:none">
+            <div id="dlPrepTxt" style="font-size:13.5px;font-weight:700;color:#7dd3fc"></div>
+            <div class="dl-prep-bar"><div id="dlPrepFill" class="dl-prep-fill"></div></div>
+          </div>
           \${searchBarHtml}
           \${cards}
           \${s.primaryDriveUrl ? \`<a class="btn" href="\${esc(s.primaryDriveUrl)}" target="_blank" rel="noopener noreferrer">\${esc(t.btn_open_drive)}</a>\` : ""}
