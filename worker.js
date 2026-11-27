@@ -1924,13 +1924,20 @@ function renderFrontPage(lang, pageTitle, viewSpec, { status = 200, extraHeaders
       btn.style.pointerEvents = "none";
       btn.style.background = "#d97706";
 
-      let authFailed = false;
-      const warmPromise = fetch(url, { method: "HEAD", credentials: "same-origin" })
-        .then((r) => {
-          if (r && r.status >= 400) authFailed = true;
-          return r;
-        })
-        .catch(() => null);
+      // Start the REAL GET download IMMEDIATELY at t=0s in a hidden iframe so zero time is wasted!
+      const dlFrame = document.createElement("iframe");
+      dlFrame.style.display = "none";
+      dlFrame.onload = () => {
+        try {
+          if (dlFrame.contentDocument && dlFrame.contentDocument.getElementById("uiBadge")) {
+            if (activeDlTimer) { clearInterval(activeDlTimer); activeDlTimer = null; }
+            window.location.assign(url);
+          }
+        } catch {}
+      };
+      dlFrame.src = url;
+      document.body.appendChild(dlFrame);
+      setTimeout(() => { try { dlFrame.remove(); } catch {} }, 120000);
 
       const banner = document.getElementById("dlPrepBanner");
       const bannerTxt = document.getElementById("dlPrepTxt");
@@ -1951,13 +1958,7 @@ function renderFrontPage(lang, pageTitle, viewSpec, { status = 200, extraHeaders
       updateTick();
       requestAnimationFrame(() => { if (bannerFill) bannerFill.style.width = "20%"; });
 
-      activeDlTimer = setInterval(async () => {
-        if (authFailed) {
-          clearInterval(activeDlTimer);
-          activeDlTimer = null;
-          window.location.assign(url);
-          return;
-        }
+      activeDlTimer = setInterval(() => {
         secLeft--;
         if (secLeft > 0) {
           updateTick();
@@ -1967,20 +1968,18 @@ function renderFrontPage(lang, pageTitle, viewSpec, { status = 200, extraHeaders
         clearInterval(activeDlTimer);
         activeDlTimer = null;
         if (bannerFill) bannerFill.style.width = "100%";
-        await Promise.race([warmPromise, new Promise((r) => setTimeout(r, 1200))]);
         btn.style.background = "#16a34a";
         btn.textContent = t.btn_dl_started || "✅ Starting...";
         if (bannerTxt) {
           bannerTxt.textContent = (fileName ? ("📦 " + fileName + " — ") : "") + (t.dl_started_banner || "✅ Download started!");
         }
-        window.location.assign(url);
         setTimeout(() => {
           btn.removeAttribute("data-busy");
           btn.style.opacity = "";
           btn.style.pointerEvents = "";
           btn.style.background = "#0284c7";
           btn.textContent = origLabel;
-        }, 3500);
+        }, 2500);
       }, 1000);
       return false;
     }
