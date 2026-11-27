@@ -1184,8 +1184,8 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       padding: 24px; margin-bottom: 22px;
     }
     .sec-head {
-      display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-      margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid #1e293b;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #1e293b;
     }
     h2 { font-size: 18px; margin: 0; }
     .sub { color: #94a3b8; font-size: 13px; margin-top: 5px; max-width: 820px; line-height: 1.55; }
@@ -1527,6 +1527,13 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       renderLogs();
     }
 
+    function setSub(id, txt) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = txt || "";
+      el.style.display = txt ? "block" : "none";
+    }
+
     function applyStaticLabels() {
       const t = T();
       document.getElementById("navTitleTxt").textContent = t.nav_title;
@@ -1537,7 +1544,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       document.getElementById("btnPreviewTop").textContent = t.btn_preview_front;
       document.getElementById("btnLogoutTop").textContent = t.btn_logout;
       document.getElementById("secR2Title").textContent = t.sec_r2_title;
-      document.getElementById("secR2Sub").textContent = t.sec_r2_sub;
+      setSub("secR2Sub", t.sec_r2_sub);
       document.getElementById("btnRefreshR2").textContent = t.r2_btn_refresh;
       document.getElementById("r2DropTitle").textContent = t.r2_drop_title;
       document.getElementById("r2DropSub").textContent = t.r2_drop_sub;
@@ -1546,14 +1553,14 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       document.getElementById("lblDlTtl").textContent = t.lbl_dl_ttl;
       document.getElementById("lblBindIp").textContent = t.lbl_bind_ip;
       document.getElementById("secItemsTitle").textContent = t.sec_items_title;
-      document.getElementById("secItemsSub").textContent = t.sec_items_sub;
+      setSub("secItemsSub", t.sec_items_sub);
       document.getElementById("btnAddItem").textContent = t.btn_add_item;
       document.getElementById("secGateTitle").textContent = t.sec_gate_title;
-      document.getElementById("secGateSub").textContent = t.sec_gate_sub;
+      setSub("secGateSub", t.sec_gate_sub);
       document.getElementById("lblBlockedUids").textContent = t.lbl_blocked_uids;
       document.getElementById("lblAllowTrial").textContent = t.lbl_allow_trial;
       document.getElementById("secLogsTitle").textContent = t.sec_logs_title;
-      document.getElementById("secLogsSub").textContent = t.sec_logs_sub;
+      setSub("secLogsSub", t.sec_logs_sub);
       document.getElementById("tabRecentTxt").textContent = t.tab_recent100;
       document.getElementById("tabProofsTxt").textContent = t.tab_proof90d;
       document.getElementById("btnExportCsv").textContent = t.btn_export_csv;
