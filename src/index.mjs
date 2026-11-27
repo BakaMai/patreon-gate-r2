@@ -1047,7 +1047,6 @@ function renderFrontPage(lang, pageTitle, viewSpec, { status = 200, extraHeaders
       }
     }
     function switchFrontLang(code) {
-      document.cookie = "gate_lang=" + encodeURIComponent(code) + "; Path=/; SameSite=Lax; Max-Age=31536000";
       renderFront(code);
     }
     renderFront(DATA.initLang);
@@ -1120,7 +1119,6 @@ function renderAdminLoginGate(lang, mode = "login", extraInfo = {}, { status = 2
       }
     }
     function switchLang(c){
-      document.cookie = "gate_lang=" + encodeURIComponent(c) + "; Path=/; SameSite=Lax; Max-Age=31536000";
       render(c);
     }
     render(D.initLang);
@@ -1519,7 +1517,6 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       syncDomToState();
       curLang = code;
       document.documentElement.lang = code;
-      document.cookie = "gate_lang=" + encodeURIComponent(code) + "; Path=/; SameSite=Lax; Max-Age=31536000";
       applyStaticLabels();
       renderR2Section();
       renderItems();
@@ -2601,7 +2598,7 @@ export default {
     const stateCookieName = getStateCookieName(isHttps);
     const adminCookieName = getAdminCookieName(isHttps);
     const cookieHeader = request.headers.get("Cookie");
-    const lang = detectLang(request, getCookie(cookieHeader, "gate_lang"));
+    const lang = detectLang(request);
     const userAgent = env.APP_USER_AGENT || "PatreonGateR2/1.0 (+https://github.com/BakaMai/patreon-gate-r2)";
     const redirectUri = getRedirectUri(env, url);
     const stateSecret = getSigningSecret(env, "oauth-state");

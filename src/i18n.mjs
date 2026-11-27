@@ -1024,12 +1024,11 @@ export const ADMIN_I18N = {
   },
 };
 
-export function detectLang(request, cookieLang) {
+export function detectLang(request) {
   const url = new URL(request.url);
   const q = url.searchParams.get("lang");
   const validCodes = new Set(SUPPORTED_LANGS.map((l) => l.code));
   if (q && validCodes.has(q)) return q;
-  if (cookieLang && validCodes.has(cookieLang)) return cookieLang;
 
   const accept = (request.headers.get("Accept-Language") || "").toLowerCase();
   for (const part of accept.split(",")) {
