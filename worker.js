@@ -50,6 +50,8 @@ const FRONT_I18N = {
     dl_ip_desc: "This personal download link is locked to the IP address that initiated verification and cannot be shared or opened via another proxy/device.",
     dl_missing_title: "MOD File Not Found in R2",
     dl_missing_desc: "The requested file no longer exists in the creator's R2 storage bucket.",
+    dl_quota_title: "24-Hour Download Limit Reached",
+    dl_quota_desc: "To guarantee high-speed bandwidth for all subscribers, each account can download up to {limit} distinct MOD archives per 24 hours (resuming already started files is unaffected). Please continue tomorrow.",
     setup_cid_item: "Add Secret: PATREON_CLIENT_ID",
     setup_csec_item: "Add Secret: PATREON_CLIENT_SECRET (Never paste Creator's Access Token!)",
     setup_owner_item: "Add Secret: CREATOR_EMAIL (Your Patreon login email)",
@@ -128,6 +130,8 @@ const FRONT_I18N = {
     dl_ip_desc: "该专属下载直链已绑定验证时的本人网络 IP，无法转发给他人或跨代理节点打开。若您刚切换了网络/梯子，请返回首页重新验证领取。",
     dl_missing_title: "R2 存储桶中未找到该文件",
     dl_missing_desc: "创作者可能已更新或移除该版本的 MOD 压缩包，请返回首页重新获取或查看最新动态。",
+    dl_quota_title: "今日下载作品数量已达上限",
+    dl_quota_desc: "为保障全体会员的高速下载体验，单账号每 24 小时最多可下载 {limit} 个不同作品压缩包（同一作品断点续传或重下不受影响），请明日再继续下载。",
     setup_cid_item: "添加加密变量 PATREON_CLIENT_ID（填 Patreon 第1行 Client ID）",
     setup_csec_item: "添加加密变量 PATREON_CLIENT_SECRET（填第2行 Secret，切勿填下方 Access Token！）",
     setup_owner_item: "添加加密变量 CREATOR_EMAIL（填您登录 Patreon 的邮箱）",
@@ -206,6 +210,8 @@ const FRONT_I18N = {
     dl_ip_desc: "此專屬下載直連已綁定驗證時的本人網路 IP，無法轉發他人或跨節點開啟。若您剛切換網路，請返回首頁重新驗證。",
     dl_missing_title: "R2 儲存桶中找不到此檔案",
     dl_missing_desc: "創作者可能已更新或移除此版本的 MOD 檔案，請返回首頁重新取得。",
+    dl_quota_title: "今日下載作品數量已達上限",
+    dl_quota_desc: "為保障全體會員的高速下載頻寬，單一帳號每 24 小時最多可下載 {limit} 個不同作品壓縮檔（同一檔案續傳或重下不受影響），請明日再繼續下載。",
     setup_cid_item: "新增加密變數 PATREON_CLIENT_ID（填 Patreon 第1行 Client ID）",
     setup_csec_item: "新增加密變數 PATREON_CLIENT_SECRET（填第2行 Secret，切勿填下方 Access Token！）",
     setup_owner_item: "新增加密變數 CREATOR_EMAIL（填您登入 Patreon 的信箱）",
@@ -284,6 +290,8 @@ const FRONT_I18N = {
     dl_ip_desc: "この専用リンクは認証時の IP アドレスに紐付けられているため、第三者への共有や別回線からのアクセスはできません。",
     dl_missing_title: "R2 内にファイルが見つかりません",
     dl_missing_desc: "クリエイターによりファイルが更新または削除された可能性があります。",
+    dl_quota_title: "24時間のダウンロード上限に達しました",
+    dl_quota_desc: "全支援者の高速通信を維持するため、1アカウントあたり24時間につき最大 {limit} 作品までのダウンロード制限を設けています（途中再開・再DLは対象外）。明日またご利用ください。",
     setup_cid_item: "Secret 追加: PATREON_CLIENT_ID",
     setup_csec_item: "Secret 追加: PATREON_CLIENT_SECRET（Creator's Access Token は絶対に入力しないでください）",
     setup_owner_item: "Secret 追加: CREATOR_EMAIL（ご自身の Patreon ログインメール）",
@@ -362,6 +370,8 @@ const FRONT_I18N = {
     dl_ip_desc: "이 전용 다운로드 링크는 인증 당시의 본인 IP에 고정되어 있어 타인에게 공유하거나 다른 네트워크에서 열 수 없습니다.",
     dl_missing_title: "R2 버킷에서 파일을 찾을 수 없음",
     dl_missing_desc: "크리에이터가 해당 MOD 파일을 업데이트했거나 삭제했을 수 있습니다.",
+    dl_quota_title: "일일 다운로드 한도 도달",
+    dl_quota_desc: "모든 후원자의 쾌적한 다운로드 속도를 위해 계정당 24시간 내 최대 {limit}개의 서로 다른 MOD만 다운로드할 수 있습니다(이어받기 및 재다운로드는 제외). 내일 다시 이용해 주세요.",
     setup_cid_item: "Secret 추가: PATREON_CLIENT_ID",
     setup_csec_item: "Secret 추가: PATREON_CLIENT_SECRET (주의: Creator's Access Token은 절대 입력하지 마세요!)",
     setup_owner_item: "Secret 추가: CREATOR_EMAIL (본인의 Patreon 로그인 이메일)",
@@ -504,7 +514,16 @@ const ADMIN_I18N = {
     ph_custom_content: "Enter Discord invite, notes, or bonus codes...",
     sec_gate_title: "🛡️ Security & Blocklist",
     sec_gate_sub: "",
-    lbl_blocked_uids: "Blocked Patreon UIDs (comma-separated)",
+    lbl_daily_limit: "24h Download Cap per User (0 = Unlimited)",
+    lbl_blocked_uids: "🚫 Blocklist (Drag across rows to multi-select)",
+    ban_picker_ph: "＋ Select recent subscriber to block...",
+    ban_manual_ph: "Enter UID or email...",
+    ban_btn_add: "＋ Block",
+    ban_sel_all: "Select All",
+    ban_btn_batch_unban: "🔓 Unblock Selected ({count})",
+    ban_empty_hint: "No blocked accounts.",
+    ban_unknown_user: "Manual UID",
+    ban_no_email: "No email",
     lbl_allow_trial: "Allow Free Trial users",
     sec_logs_title: "📋 Activity & Logs",
     sec_logs_sub: "",
@@ -628,7 +647,16 @@ const ADMIN_I18N = {
     ph_custom_content: "填写群链接、口令或其他专属说明...",
     sec_gate_title: "🛡️ 安全与黑名单",
     sec_gate_sub: "",
-    lbl_blocked_uids: "封禁 Patreon UID（多个用英文逗号分隔）",
+    lbl_daily_limit: "单账号 24h 下载上限（0 为不限）",
+    lbl_blocked_uids: "🚫 封禁黑名单（支持勾选或按住鼠标拖选批量解封）",
+    ban_picker_ph: "＋ 从近期会员中选择拉黑...",
+    ban_manual_ph: "输入 UID 或会员邮箱...",
+    ban_btn_add: "＋ 拉黑",
+    ban_sel_all: "全选",
+    ban_btn_batch_unban: "🔓 批量解封 ({count})",
+    ban_empty_hint: "暂无封禁账号。",
+    ban_unknown_user: "手动添加",
+    ban_no_email: "无邮箱记录",
     lbl_allow_trial: "允许免费试用期（Free Trial）领取",
     sec_logs_title: "📋 访问与发链日志",
     sec_logs_sub: "",
@@ -752,7 +780,16 @@ const ADMIN_I18N = {
     ph_custom_content: "填寫群組邀請連結、通關密語或其他說明...",
     sec_gate_title: "🛡️ 安全與黑名單",
     sec_gate_sub: "",
-    lbl_blocked_uids: "封鎖 Patreon UID（多個以半形逗號分隔）",
+    lbl_daily_limit: "單一帳號 24h 下載上限（0 為不限）",
+    lbl_blocked_uids: "🚫 封鎖黑名單（支援勾選或拖曳框選批次解封）",
+    ban_picker_ph: "＋ 從近期會員中選取封鎖...",
+    ban_manual_ph: "輸入 UID 或會員信箱...",
+    ban_btn_add: "＋ 封鎖",
+    ban_sel_all: "全選",
+    ban_btn_batch_unban: "🔓 批次解封 ({count})",
+    ban_empty_hint: "尚無封鎖帳號。",
+    ban_unknown_user: "手動新增",
+    ban_no_email: "無信箱紀錄",
     lbl_allow_trial: "允許免費試用期（Free Trial）領取",
     sec_logs_title: "📋 存取與發放紀錄",
     sec_logs_sub: "",
@@ -876,7 +913,16 @@ const ADMIN_I18N = {
     ph_custom_content: "招待リンクや案内を入力...",
     sec_gate_title: "🛡️ セキュリティ & ブロック管理",
     sec_gate_sub: "",
-    lbl_blocked_uids: "ブロックする Patreon UID（カンマ区切り）",
+    lbl_daily_limit: "24h ダウンロード上限数（0=無制限）",
+    lbl_blocked_uids: "🚫 ブロックリスト（ドラッグ選択で一括解除可）",
+    ban_picker_ph: "＋ 最近の会員から選択してブロック...",
+    ban_manual_ph: "UID またはメールを入力...",
+    ban_btn_add: "＋ ブロック",
+    ban_sel_all: "全選択",
+    ban_btn_batch_unban: "🔓 一括解除 ({count})",
+    ban_empty_hint: "ブロック中のアカウントはありません。",
+    ban_unknown_user: "手動追加",
+    ban_no_email: "メール記録なし",
     lbl_allow_trial: "無料トライアル（Free Trial）を許可",
     sec_logs_title: "📋 アクセス・配布ログ",
     sec_logs_sub: "",
@@ -1000,7 +1046,16 @@ const ADMIN_I18N = {
     ph_custom_content: "초대 링크나 안내 사항을 입력하세요...",
     sec_gate_title: "🛡️ 보안 및 차단 관리",
     sec_gate_sub: "",
-    lbl_blocked_uids: "차단할 Patreon UID (쉼표 구분)",
+    lbl_daily_limit: "24h 계정당 다운로드 상한 (0=무제한)",
+    lbl_blocked_uids: "🚫 블랙리스트 (드래그하여 다중 선택 해제 가능)",
+    ban_picker_ph: "＋ 최근 회원 중에서 선택해 차단...",
+    ban_manual_ph: "UID 또는 이메일 입력...",
+    ban_btn_add: "＋ 차단",
+    ban_sel_all: "전체 선택",
+    ban_btn_batch_unban: "🔓 선택 해제 ({count})",
+    ban_empty_hint: "차단된 계정이 없습니다.",
+    ban_unknown_user: "수동 추가",
+    ban_no_email: "이메일 없음",
     lbl_allow_trial: "무료 체험(Free Trial) 허용",
     sec_logs_title: "📋 접근 및 배포 로그",
     sec_logs_sub: "",
@@ -1075,7 +1130,8 @@ const RECENT_UI_LIMIT = 100;
 const R2_FREE_QUOTA_BYTES = 10_000_000_000; // Cloudflare R2 Free Tier: 10.00 GB (10^9 Decimal Bytes)
 const R2_SAFE_UPLOAD_CAP_BYTES = 9_850_000_000; // 9.85 GB Hard Kill Switch below 10.00 GB free cap
 const DEFAULT_DL_TTL_MINUTES = 15; // Default signed download link expiry: 15 minutes
-const NEW_BADGE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000; // Files uploaded within 7 days get NEW badge // 实时动态与后台单页展示上限 100 条（CSV 可导出全量 90 天成功存证）
+const DEFAULT_DAILY_MOD_LIMIT = 20; // Default 24h distinct-MOD download cap per account (0 = unlimited)
+const NEW_BADGE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000; // Files uploaded within 7 days get NEW badge
 
 function toHex(bytes) {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -1357,10 +1413,30 @@ async function verifySignedR2Token(dlSecret, tokenStr) {
   };
 }
 
+async function checkKvDailyDistinctModQuota(kv, patreonUid, r2Key, dailyLimit) {
+  const cap = Number(dailyLimit || 0);
+  if (!kv || cap <= 0 || !patreonUid) return { allowed: true };
+  const utcDay = new Date().toISOString().slice(0, 10);
+  const kvKey = `gate_dl_quota_v1:${utcDay}:${patreonUid}`;
+  let list = [];
+  try {
+    const raw = await kv.get(kvKey, "json");
+    if (Array.isArray(raw)) list = raw;
+  } catch {}
+  if (list.includes(r2Key)) return { allowed: true, count: list.length };
+  if (list.length >= cap) return { allowed: false, count: list.length };
+  list.push(r2Key);
+  try {
+    await kv.put(kvKey, JSON.stringify(list), { expirationTtl: 90000 });
+  } catch {}
+  return { allowed: true, count: list.length };
+}
+
 async function loadGateConfig(env) {
   if (env.GATE_KV) {
     const saved = await env.GATE_KV.get(KV_CONFIG_KEY, "json");
     if (saved && saved.items && typeof saved.items === "object") {
+      if (saved.dailyModLimit === undefined) saved.dailyModLimit = DEFAULT_DAILY_MOD_LIMIT;
       return saved;
     }
   }
@@ -1410,6 +1486,7 @@ async function loadGateConfig(env) {
     allowFreeTrial: String(env.ALLOW_FREE_TRIAL) === "true",
     r2Folders: [],
     dlTtlMinutes: DEFAULT_DL_TTL_MINUTES,
+    dailyModLimit: DEFAULT_DAILY_MOD_LIMIT,
     bindDlToIp: true,
     items: Object.keys(seedItems).length > 0 ? seedItems : {
       default: {
@@ -2473,31 +2550,55 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
           <div class="sub" id="secGateSub"></div>
         </div>
       </div>
+
+      <!-- Full-Width Visual Blocked Accounts Manager (UID + Name + Email + Drag-Select!) -->
+      <div style="background:#0f172a;border:1px solid #293856;border-radius:12px;padding:16px;margin-bottom:16px">
+        <label id="lblBlockedUids" style="color:#f8fafc;font-size:14px;margin-bottom:10px"></label>
+        <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:10px;margin-bottom:12px">
+          <select id="blockKnownPicker" class="r2-picker" style="margin-top:0;border-color:rgba(248,113,113,0.55)" onchange="onPickKnownUserToBlock(this)"></select>
+          <div style="display:flex;gap:8px">
+            <input type="text" id="banManualInput" onkeydown="if(event.key==='Enter'){event.preventDefault();addManualBlock();}">
+            <button type="button" class="btn danger" id="btnAddBan" style="white-space:nowrap" onclick="addManualBlock()"></button>
+          </div>
+        </div>
+        <div id="blockedListToolbar" style="display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:8px 10px;background:#162036;border-radius:9px;margin-bottom:8px">
+          <label style="display:inline-flex;align-items:center;gap:8px;margin:0;color:#e2e8f0;cursor:pointer;font-size:13px">
+            <input type="checkbox" id="banSelAllCb" style="width:16px;height:16px" onchange="toggleSelectAllBanned(this.checked)">
+            <span id="banSelAllTxt"></span>
+            <span class="status-pill deny" id="banTotalPill" style="margin-left:4px">0</span>
+          </label>
+          <button type="button" class="btn blue" id="btnBatchUnban" style="padding:5px 13px;font-size:12.5px" onclick="batchUnblockSelected()"></button>
+        </div>
+        <div id="blockedCardsList" style="user-select:none"></div>
+      </div>
+
+      <!-- Side-by-side R2 Link Expiry + 24h Anti-Scraping Cap -->
       <div class="row">
         <div>
-          <label id="lblBlockedUids"></label>
-          <input type="text" id="blockedInput" placeholder="12345678, 87654321">
+          <label id="lblDlTtl"></label>
+          <input type="number" id="dlTtlInput" min="3" max="1440" value="15">
         </div>
-        <div style="display:flex;align-items:flex-end;padding-bottom:6px">
+        <div>
+          <label id="lblDailyLimit" style="color:#7dd3fc"></label>
+          <input type="number" id="dailyLimitInput" min="0" max="500" value="20">
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:10px">
+        <div>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#4ade80;margin:0">
+            <input type="checkbox" id="bindIpCheckbox" style="width:18px;height:18px" checked>
+            <span id="lblBindIp"></span>
+          </label>
+        </div>
+        <div>
           <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#e2e8f0;margin:0">
             <input type="checkbox" id="allowTrialCheckbox" style="width:18px;height:18px">
             <span id="lblAllowTrial"></span>
           </label>
         </div>
       </div>
-      <div class="row" style="margin-top:12px">
-        <div>
-          <label id="lblDlTtl"></label>
-          <input type="number" id="dlTtlInput" min="3" max="1440" value="15">
-        </div>
-        <div style="display:flex;align-items:flex-end;padding-bottom:6px">
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#4ade80;margin:0">
-            <input type="checkbox" id="bindIpCheckbox" style="width:18px;height:18px" checked>
-            <span id="lblBindIp"></span>
-          </label>
-        </div>
-      </div>
-      <div style="margin-top:14px">
+      <div style="margin-top:16px">
         <button class="btn green" id="btnSaveGate" onclick="saveAll()"></button>
       </div>
     </div>
@@ -2576,6 +2677,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       applyStaticLabels();
       renderR2Section();
       renderItems();
+      renderBlocklistManager();
       renderStats();
       renderLogs();
     }
@@ -2603,6 +2705,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       document.getElementById("r2DropSub").textContent = t.r2_drop_sub;
       document.getElementById("r2AdminSearch").placeholder = t.r2_filter_ph;
       document.getElementById("btnCancelUpload").textContent = t.r2_btn_cancel_up;
+      document.getElementById("lblDailyLimit").textContent = t.lbl_daily_limit;
       document.getElementById("lblDlTtl").textContent = t.lbl_dl_ttl;
       document.getElementById("lblBindIp").textContent = t.lbl_bind_ip;
       document.getElementById("secItemsTitle").textContent = t.sec_items_title;
@@ -2611,6 +2714,9 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       document.getElementById("secGateTitle").textContent = t.sec_gate_title;
       setSub("secGateSub", t.sec_gate_sub);
       document.getElementById("lblBlockedUids").textContent = t.lbl_blocked_uids;
+      document.getElementById("banManualInput").placeholder = t.ban_manual_ph;
+      document.getElementById("btnAddBan").textContent = t.ban_btn_add;
+      document.getElementById("banSelAllTxt").textContent = t.ban_sel_all;
       document.getElementById("lblAllowTrial").textContent = t.lbl_allow_trial;
       document.getElementById("secLogsTitle").textContent = t.sec_logs_title;
       setSub("secLogsSub", t.sec_logs_sub);
@@ -2920,7 +3026,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
 
       const totalBatchBytes = queue.reduce((acc, f) => acc + (f.size || 0), 0);
       if ((r2State.usedBytes || 0) + totalBatchBytes > 9850000000) {
-        alert(STATE.lang === "zh"
+        alert(String(curLang || "").startsWith("zh")
           ? "⛔ 免费额度保护拉闸 (9.85 GB Kill Switch)：本次上传后网盘将接近 10.00 GB 免费上限，系统已自动拦截以确保 0 账单！请先删除部分旧版 MOD 再上传。"
           : "⛔ Free-Tier Kill Switch (9.85 GB): Uploading these files would approach the 10.00 GB Cloudflare R2 free limit. Upload blocked to guarantee $0 billing — please delete older MODs first.");
         return;
@@ -3321,9 +3427,8 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
         });
         cfg.items[key].tiers = tiers;
       });
-      cfg.blockedUserIds = document.getElementById("blockedInput").value
-        .split(",").map(s => s.trim()).filter(Boolean);
       cfg.allowFreeTrial = document.getElementById("allowTrialCheckbox").checked;
+      cfg.dailyModLimit = Math.min(500, Math.max(0, Number(document.getElementById("dailyLimitInput").value || 0)));
       cfg.dlTtlMinutes = Math.min(1440, Math.max(3, Number(document.getElementById("dlTtlInput").value || 15)));
       cfg.bindDlToIp = document.getElementById("bindIpCheckbox").checked;
     }
@@ -3401,23 +3506,207 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
         headers: { "Content-Type": "application/json", "X-CSRF-Token": STATE.csrfToken },
         body: JSON.stringify({
           items: cfg.items,
-          blockedUserIds: cfg.blockedUserIds,
+          blockedUserIds: cfg.blockedUserIds || [],
+          blockedProfiles: cfg.blockedProfiles || {},
           allowFreeTrial: cfg.allowFreeTrial,
+          dailyModLimit: cfg.dailyModLimit,
           dlTtlMinutes: cfg.dlTtlMinutes,
           bindDlToIp: cfg.bindDlToIp,
         }),
       });
       const res = await resp.json().catch(() => ({}));
-      if (resp.ok && res.ok) { renderR2Section(); showToast(T().toast_saved); }
+      if (resp.ok && res.ok) { renderR2Section(); renderBlocklistManager(); showToast(T().toast_saved); }
       else showToast("Error: " + (res.error || resp.status), true);
+    }
+
+    // ==================== Visual Blocked Accounts Manager (UID + Name + Email + Drag-Select!) ====================
+    const selectedBanUids = new Set();
+    let isBanDragging = false;
+    let banDragTargetState = true;
+
+    document.addEventListener("mouseup", () => { isBanDragging = false; });
+
+    function collectAllKnownPatronsMap() {
+      const m = new Map();
+      const merge = (uid, name, email) => {
+        const u = String(uid || "").trim();
+        if (!u) return;
+        const prev = m.get(u) || { uid: u, name: "", email: "" };
+        if (name && !prev.name) prev.name = String(name);
+        if (email && !prev.email) prev.email = String(email);
+        m.set(u, prev);
+      };
+      for (const [u, prof] of Object.entries(cfg.blockedProfiles || {})) {
+        merge(u, prof?.name, prof?.email);
+      }
+      for (const l of logs || []) {
+        merge(l.patreon_user_id, l.patreon_username, l.patreon_email);
+      }
+      for (const f of feedLogs || []) {
+        merge(f.userId, f.userName, f.userEmail);
+      }
+      return m;
+    }
+
+    function resolvePatronProfile(uid) {
+      const u = String(uid || "").trim();
+      const known = collectAllKnownPatronsMap().get(u);
+      return {
+        uid: u,
+        name: known?.name || "",
+        email: known?.email || "",
+      };
+    }
+
+    function renderBlocklistManager() {
+      const t = T();
+      if (!Array.isArray(cfg.blockedUserIds)) cfg.blockedUserIds = [];
+      if (!cfg.blockedProfiles || typeof cfg.blockedProfiles !== "object") cfg.blockedProfiles = {};
+
+      const blockedList = cfg.blockedUserIds;
+      const blockedSet = new Set(blockedList);
+      for (const s of Array.from(selectedBanUids)) {
+        if (!blockedSet.has(s)) selectedBanUids.delete(s);
+      }
+
+      const knownMap = collectAllKnownPatronsMap();
+      const adminUid = String(STATE.adminUser.userId || "");
+      const pickerCandidates = Array.from(knownMap.values()).filter(
+        p => p.uid && p.uid !== adminUid && !blockedSet.has(p.uid),
+      );
+      const pickerEl = document.getElementById("blockKnownPicker");
+      pickerEl.innerHTML = [
+        \`<option value="">\${esc(t.ban_picker_ph)}</option>\`,
+        ...pickerCandidates.map(p => {
+          const emTxt = p.email ? (" · ✉️ " + p.email) : "";
+          return \`<option value="\${esc(p.uid)}">🚫 \${esc(p.name || ("User#" + p.uid))} · UID: #\${esc(p.uid)}\${esc(emTxt)}</option>\`;
+        }),
+      ].join("");
+
+      const toolbar = document.getElementById("blockedListToolbar");
+      const listEl = document.getElementById("blockedCardsList");
+      if (blockedList.length === 0) {
+        toolbar.style.display = "none";
+        listEl.innerHTML = \`<div style="color:#64748b;font-size:13px;padding:6px 2px">\${esc(t.ban_empty_hint)}</div>\`;
+        return;
+      }
+
+      toolbar.style.display = "flex";
+      document.getElementById("banTotalPill").textContent = String(blockedList.length);
+      document.getElementById("banSelAllCb").checked = selectedBanUids.size === blockedList.length && blockedList.length > 0;
+      const batchBtn = document.getElementById("btnBatchUnban");
+      batchBtn.textContent = fmtTpl(t.ban_btn_batch_unban, { count: selectedBanUids.size });
+      batchBtn.disabled = selectedBanUids.size === 0;
+      batchBtn.style.opacity = selectedBanUids.size === 0 ? "0.45" : "1";
+
+      listEl.innerHTML = blockedList.map((uid) => {
+        const prof = resolvePatronProfile(uid);
+        if (prof.name || prof.email) {
+          cfg.blockedProfiles[uid] = { name: prof.name, email: prof.email };
+        }
+        const checked = selectedBanUids.has(uid);
+        const nameTxt = prof.name || t.ban_unknown_user;
+        const emailHtml = prof.email
+          ? \`<span style="background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.38);color:#fde68a;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600">✉️ \${esc(prof.email)}</span>\`
+          : \`<span style="color:#64748b;font-size:12px">\${esc(t.ban_no_email)}</span>\`;
+
+        return \`
+          <div class="ban-row" data-uid="\${esc(uid)}"
+            onmousedown="onBanRowMouseDown(event, '\${esc(uid)}')"
+            onmouseenter="onBanRowMouseEnter(event, '\${esc(uid)}')"
+            style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 12px;margin-bottom:6px;border-radius:10px;cursor:pointer;border:1px solid \${checked ? '#38bdf8' : 'rgba(239,68,68,0.32)'};background:\${checked ? 'rgba(56,189,248,0.14)' : 'rgba(239,68,68,0.07)'}">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0">
+              <input type="checkbox" \${checked ? "checked" : ""} style="width:16px;height:16px;pointer-events:none">
+              <span style="font-weight:800;color:#f8fafc;font-size:14px">🚫 \${esc(nameTxt)}</span>
+              <code style="background:rgba(56,189,248,0.14);color:#38bdf8;padding:2px 8px;border-radius:6px;font-size:12.5px;font-weight:700">UID: #\${esc(uid)}</code>
+              \${emailHtml}
+            </div>
+            <button type="button" class="btn ghost" style="padding:4px 11px;font-size:12px"
+              onmousedown="event.stopPropagation()"
+              onclick="event.stopPropagation();toggleBlockUser('\${esc(uid)}')">🔓 \${esc(t.btn_unban)}</button>
+          </div>\`;
+      }).join("");
+    }
+
+    function onBanRowMouseDown(ev, uid) {
+      if (ev.button !== 0) return;
+      isBanDragging = true;
+      banDragTargetState = !selectedBanUids.has(uid);
+      if (banDragTargetState) selectedBanUids.add(uid);
+      else selectedBanUids.delete(uid);
+      renderBlocklistManager();
+    }
+
+    function onBanRowMouseEnter(ev, uid) {
+      if (!isBanDragging || ev.buttons !== 1) return;
+      if (banDragTargetState) selectedBanUids.add(uid);
+      else selectedBanUids.delete(uid);
+      renderBlocklistManager();
+    }
+
+    function toggleSelectAllBanned(checked) {
+      selectedBanUids.clear();
+      if (checked) {
+        for (const u of cfg.blockedUserIds || []) selectedBanUids.add(u);
+      }
+      renderBlocklistManager();
+    }
+
+    async function batchUnblockSelected() {
+      if (selectedBanUids.size === 0) return;
+      syncDomToState();
+      cfg.blockedUserIds = (cfg.blockedUserIds || []).filter(u => !selectedBanUids.has(u));
+      selectedBanUids.clear();
+      await saveAll();
+      renderLogs();
+    }
+
+    async function onPickKnownUserToBlock(sel) {
+      const uid = sel.value;
+      sel.value = "";
+      if (!uid) return;
+      await toggleBlockUser(uid);
+    }
+
+    async function addManualBlock() {
+      const inp = document.getElementById("banManualInput");
+      const raw = (inp.value || "").trim().replace(/^#/, "");
+      if (!raw) return;
+      inp.value = "";
+
+      let targetUid = raw;
+      if (raw.includes("@")) {
+        const lowerEm = raw.toLowerCase();
+        const found = Array.from(collectAllKnownPatronsMap().values()).find(p => (p.email || "").toLowerCase() === lowerEm);
+        if (!found) {
+          showToast("No subscriber with email [" + raw + "] found in history — please enter numeric UID.", true);
+          return;
+        }
+        targetUid = found.uid;
+      }
+      if (String(targetUid) === String(STATE.adminUser.userId)) return;
+      if (!(cfg.blockedUserIds || []).includes(targetUid)) {
+        await toggleBlockUser(targetUid);
+      }
     }
 
     async function toggleBlockUser(uid) {
       syncDomToState();
+      const u = String(uid || "").trim();
+      if (!u || u === String(STATE.adminUser.userId)) return;
+      if (!cfg.blockedProfiles || typeof cfg.blockedProfiles !== "object") cfg.blockedProfiles = {};
       const set = new Set(cfg.blockedUserIds || []);
-      if (set.has(uid)) set.delete(uid);
-      else set.add(uid);
-      document.getElementById("blockedInput").value = Array.from(set).join(", ");
+      if (set.has(u)) {
+        set.delete(u);
+        selectedBanUids.delete(u);
+      } else {
+        set.add(u);
+        const prof = resolvePatronProfile(u);
+        if (prof.name || prof.email) {
+          cfg.blockedProfiles[u] = { name: prof.name, email: prof.email };
+        }
+      }
+      cfg.blockedUserIds = Array.from(set);
       await saveAll();
       renderLogs();
     }
@@ -3618,13 +3907,14 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
         </div>\`;
     }
 
-    document.getElementById("blockedInput").value = (cfg.blockedUserIds || []).join(", ");
     document.getElementById("allowTrialCheckbox").checked = Boolean(cfg.allowFreeTrial);
+    document.getElementById("dailyLimitInput").value = Number(cfg.dailyModLimit ?? 20);
     document.getElementById("dlTtlInput").value = Number(cfg.dlTtlMinutes || 15);
     document.getElementById("bindIpCheckbox").checked = cfg.bindDlToIp !== false;
     applyStaticLabels();
     renderR2Section();
     renderItems();
+    renderBlocklistManager();
     renderStats();
     renderLogs();
   </script>
@@ -3729,7 +4019,56 @@ export default {
         );
       }
 
-      const headObj = await env.GATE_R2.head(verified.r2Key);
+      // Instant revocation if Creator banned this UID after the link was issued!
+      const envBlocked = String(env.BLOCKED_USER_IDS || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const blockedSet = new Set([...(preConfig?.blockedUserIds || []), ...envBlocked]);
+      if (blockedSet.has(verified.userId)) {
+        return renderFrontPage(
+          lang,
+          "Restricted",
+          { view: "message", badgeKey: "badge_deny", badgeStyle: "deny", titleKey: "blocked_title", descKey: "blocked_desc", detailCode: `UID: ${verified.userId}` },
+          { status: 403 },
+        );
+      }
+
+      const rangeHeader = request.headers.get("Range");
+      let isContinuationRange = false;
+      if (rangeHeader) {
+        const rm = /^bytes=(\d*)-/i.exec(rangeHeader.trim());
+        if (rm && rm[1] !== "" && Number(rm[1]) > 0) isContinuationRange = true;
+      }
+
+      const creatorId = String(env.CREATOR_USER_ID || preConfig?.creatorUserId || "");
+      const dailyCap = Number(preConfig?.dailyModLimit ?? DEFAULT_DAILY_MOD_LIMIT);
+      const shouldCheckQuota = dailyCap > 0 && verified.userId !== creatorId && request.method === "GET" && !isContinuationRange;
+
+      const [quotaResult, headObj] = await Promise.all([
+        shouldCheckQuota
+          ? checkKvDailyDistinctModQuota(env.GATE_KV, verified.userId, verified.r2Key, dailyCap)
+          : Promise.resolve({ allowed: true }),
+        env.GATE_R2.head(verified.r2Key),
+      ]);
+
+      if (!quotaResult.allowed) {
+        return renderFrontPage(
+          lang,
+          "Daily Limit Reached",
+          {
+            view: "message",
+            badgeKey: "badge_deny",
+            badgeStyle: "deny",
+            titleKey: "dl_quota_title",
+            descKey: "dl_quota_desc",
+            descVars: { limit: dailyCap },
+            backHref: "/",
+          },
+          { status: 429 },
+        );
+      }
+
       if (!headObj) {
         return renderFrontPage(
           lang,
@@ -3767,7 +4106,6 @@ export default {
         return new Response(null, { status: 200, headers: baseHeaders });
       }
 
-      const rangeHeader = request.headers.get("Range");
       if (rangeHeader && totalSize > 0) {
         const m = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
         if (m) {
@@ -4138,9 +4476,27 @@ export default {
 
         cfg.items = cleanItems;
         cfg.blockedUserIds = Array.isArray(body.blockedUserIds)
-          ? body.blockedUserIds.map((s) => String(s).trim()).filter(Boolean)
+          ? Array.from(new Set(body.blockedUserIds.map((s) => String(s).trim()).filter(Boolean)))
           : [];
+        const cleanProfiles = { ...(cfg.blockedProfiles || {}) };
+        if (body.blockedProfiles && typeof body.blockedProfiles === "object") {
+          for (const [uid, prof] of Object.entries(body.blockedProfiles)) {
+            const u = String(uid || "").trim();
+            if (!u || !prof || typeof prof !== "object") continue;
+            cleanProfiles[u] = {
+              name: String(prof.name || "").trim().slice(0, 80),
+              email: String(prof.email || "").trim().slice(0, 120),
+            };
+          }
+        }
+        const activeBanSet = new Set(cfg.blockedUserIds);
+        const prunedProfiles = {};
+        for (const u of Object.keys(cleanProfiles).slice(0, 500)) {
+          if (activeBanSet.has(u)) prunedProfiles[u] = cleanProfiles[u];
+        }
+        cfg.blockedProfiles = prunedProfiles;
         cfg.allowFreeTrial = Boolean(body.allowFreeTrial);
+        cfg.dailyModLimit = Math.min(500, Math.max(0, Number(body.dailyModLimit ?? DEFAULT_DAILY_MOD_LIMIT)));
         cfg.dlTtlMinutes = Math.min(1440, Math.max(3, Number(body.dlTtlMinutes || DEFAULT_DL_TTL_MINUTES)));
         cfg.bindDlToIp = body.bindDlToIp !== false;
 

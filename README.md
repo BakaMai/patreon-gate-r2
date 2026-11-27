@@ -1,93 +1,65 @@
-# 🗄️ Patreon Gate R2 (Standard Edition)
+# 🗄️ Patreon Gate R2
 
-**自带 10GB 免费不限速云盘 · 免改密码 · 15分钟绑 IP 自毁直链的 Patreon 会员发放系统（Cloudflare Workers + R2 版）**
+**自带 10GB 免费不限速云盘 · 免改解压密码 · 15分钟绑 IP 自毁直链的 Patreon 会员发放系统（Cloudflare Workers + R2 开源版）**
 
 [🇨🇳 简体中文说明](./README.md) | [🇺🇸 English Guide](./README.en.md)
 
 > 💡 **核心定位**：
-> 不用每年花钱开第三方网盘 VIP，也不用天天手动改提取码防泄露！借用 Cloudflare 官方赠送的 **R2 存储桶（10.00 GB 永久免费空间 + 全球下载 \$0 流量费 + 9.85 GB 自动防超额硬拉闸）**，直接在网页后台按档位文件夹拖拽上传 MOD，自动签发“绑死本人 IP + 15 分钟自毁”的高速直链！
+> 不用每年花钱开第三方网盘 VIP，也不用天天手动改提取码防泄露！借用 Cloudflare 官方赠送的 **R2 存储桶（10.00 GB 永久免费空间 + 全球下载 \$0 流量费 + 9.85 GB 自动防超额硬拉闸）**，直接在网页后台按档位文件夹拖拽上传 MOD，自动为付费会员签发“绑死本人 IP + 15 分钟自毁”的高速直链！
 
 ---
 
-## ✨ 相比传统网盘的降维打击优势
+## ✨ 核心功能亮点
 
-1. **💰 10.00 GB 永久免费存储 + 全球 \$0 流量费（不限速！）**
-   - 按单个角色 MOD 约 `30 ~ 150 MB` 计算，10GB 免费空间足够同时存放 **80 ~ 150 个 MOD 作品包**；无论多少会员下载多少次，Cloudflare R2 的公网下行流量费全部为 **\$0**，且满速直下，没有 MEGA 那种“流量超限卡 5 小时”的烦恼。
-2. **🔥 免设密码、转发即废（绑死当前 IP + 限时自毁直链）**
-   - 会员通过 Patreon OAuth 2.0 验证的瞬间，系统现场为他签发一条**仅限本人当前 IP、默认 15 分钟后自动作废**的专属下载直链（支持断点续传与 IDM 分片加速）。
-   - **没有“一键转存到我网盘”按钮**；内鬼就算把直链复制发进 QQ/Telegram 群或 `pawchive`，别人点开因 IP 不符当场返回 **`403 拒绝访问`**，创作者一辈子无需手动改提取码！
-3. **📤 管理员后台自带「R2 剩余空间仪表盘 + 大文件分片拖拽上传 + MOD 库管理」**
-   - **实时剩余容量条**：直观显示已用空间、**免费剩余可用空间（精确对照 10.00 GB 免费线）**、已存 MOD 数与剩余可存估算；
-   - **突破免费版 100MB 上传限制**：超过 15MB 的大体积 MOD（如 150MB、500MB）自动切成 15MB 分片流式直传并带实时进度条；
-   - **可视化绑定与释放空间**：后台一键查看每个 MOD 绑定在哪个赞助档位，旧作品可随时一键删除释放免费空间。
-4. **🎁 完整保留全套高阶能力**
-   - 支持同一档位关联多个 R2 文件 + 外部备用网盘混合发放 + **高档位自定义专属福利区**；
-   - **双轨日志**：最近 100 条实时发链与拦截连登机器人雷达 + **90 天独立纯英文成功发放存证库**（一键导出 CSV 应对恶意退订申诉）；
-   - 前后台均支持 **简中 / 繁中 / English / 日本語 / 한국어** 5 国语言秒切。
+1. **💰 10.00 GB 永久免费存储 + 全球 \$0 流量费 + 9.85 GB 自动防扣费拉闸**
+   - 按单个角色 MOD 约 `30 ~ 150 MB` 计算，10GB 免费空间足够同时存放 **80 ~ 150 个 MOD 作品包**；公网下行流量费全部为 **\$0**，满速直下，无任何限速烦恼。
+   - **双重硬拉闸保护**：前后端内置 `9.85 GB` 免费安全线硬拦截，容量接近 10GB 上限时自动拒绝新上传并提醒清理旧包，确保账单永远为 **\$0.00**（开通 R2 时直接绑定自己的 PayPal 即可，无需信用卡）。
+2. **📁 一劳永逸「按档位文件夹自动同步」+ 大文件分片上传**
+   - 后台建好档位文件夹（如 `BASIC`、`VIP`）并绑定给对应赞助档位后，**日后发新作品只需把压缩包拖进对应文件夹即可自动对会员生效（带 `NEW` 角标）**，无需每次手动勾选。
+   - 超过 15MB 的大体积压缩包（150MB ~ 500MB+）自动切成 15MB 分片流式上传并带实时进度条，轻松突破免费版单次请求上限。
+3. **🔥 免设密码、转发即废 + 拉黑秒断直链 + 24h 防爬虫限额**
+   - 会员通过 Patreon OAuth 2.0 最小权限（仅 `identity + identity[email]`，绝不窥探其他订阅列表）验证后，现场签发绑定本人当前 IP、15 分钟自动作废的直链（支持 `HTTP 206 Range` 断点续传与 IDM 加速）。
+   - **可视化黑名单管理**：支持从近期会员下拉选人、搜邮箱/UID 一键拉黑、鼠标拖选批量解封；**拉黑瞬间连已签发未过期的下载直链也会立即 `403` 失效**。
+   - 内置单账号 **24 小时不同作品下载上限**（默认 20 个，断点续传不计次），防止共享号脚本一次性搬空全库。
+4. **🎁 附加福利区 + 90 天纯英文抗拒付存证 + 5 国语言自适应**
+   - 支持同一档位关联多个 R2 文件夹/文件 + 备用外部网盘 + 私密群口令区；
+   - 自动根据浏览器 `Accept-Language` 识别 **简中 / 繁中 / English / 日本語 / 한국어**（零多余语言 Cookie）；
+   - 独立保留 **90 天纯英文发货存证库**（一键导出 CSV 提交 Patreon 英文客服应对恶意退单）。
 
 ---
 
-## ⚡ 零经验作者专属：两种「全自动一键配置」方式（免手动绑库！）
+## ⚡ 零基础作者推荐：Windows 双击图形化一键安装 & 升级（附全彩截图教程）
 
-> 前提：请先自行注册并登录好你的 **Cloudflare 账号**，并在 [Patreon 开发者页面](https://www.patreon.com/portal/registration/register-clients) 点 `Create Client` 领好前两行 `Client ID` 与 `Client Secret`。
+无需安装 Node.js 或任何编程环境（直接调用 Win10/11 系统自带组件运行）：
 
-### 方式 A：Windows 本地双击《OneClick-Setup.bat》图形配置器 ⭐ 最推荐小白使用
-无需安装任何编程环境（利用 Win10/11 系统自带组件运行）：
-1. 在本页面右上角点 `Code → Download ZIP` 下载解压到电脑；
-2. 双击运行根目录下的 **[`OneClick-Setup.bat`](./OneClick-Setup.bat)** 弹出中文可视化窗口；
-3. 点窗口上的 **「① 点此打开 Cloudflare 生成配置令牌」**（权限已为您自动勾选好，点确认复制即可）；
-4. 填好令牌、Patreon 的两串码和你的 Patreon 邮箱，点 **「⚡ 开始一键全自动创建存储并上线」**——**5 秒自动建好 `GATE_KV`、`GATE_R2` 云盘桶、加密机密并自动把回调地址复制进剪贴板**！
+1. 点击本页右上角绿色 **`Code → Download ZIP`** 下载并**完整解压**到本地文件夹；
+2. 先双击打开文件夹里的 **[`【先看我】图文保姆级3分钟开通教程.html`](./【先看我】图文保姆级3分钟开通教程.html)**（内置 6 张实拍步骤大图，点击可全屏放大）；
+3. 双击运行 **[`OneClick-Setup.bat`](./OneClick-Setup.bat)** 弹出深色可视化助手：
+   - 按窗口顶部 **① 开通免费 R2（绑 PayPal 即可） → ② 一键生成 Cloudflare 令牌 → ③ 打开 Patreon 领两把钥匙** 顺序点鼠标；
+   - 点击底部绿色大按钮，**5 秒全自动建好 `GATE_KV`、`GATE_R2` 云盘桶、写入硬件级加密密钥并上线**！
+4. **🔄 老用户 1 秒无损升级**：首次部署后本机通过 Windows DPAPI 加密记住升级通道；日后下载新版 ZIP 解压双击 `OneClick-Setup.bat`，无需重填任何钥匙，直接点绿色横幅里的 **「↻ 老用户一键无损升级」** 即可 3 秒完成热更新（R2 文件、档位与日志 100% 保留）！
 
-### 方式 B：Cloudflare 官方网页一键部署按钮（适合仓库公开后使用）
+### 备选：Cloudflare 官方网页一键部署按钮
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/BakaMai/patreon-gate-r2)
 
-点击上方橙色按钮，Cloudflare 官方向导会自动创建绑定存储并弹出 3 个密钥输入框，填完点 Deploy 即可上线，最后记得把生成的 `https://你的域名/auth/callback` 填回 Patreon 开发者页的 `Redirect URIs`！
-
 ---
 
-## 🛠️ 备选：纯手动网页分步部署教程（无需安装任何软件）
+## 🌐 绑定自定义域名（可选，仅需 2 步）
 
-> ⚠️ **关于 R2 开通提示**：Cloudflare 首次启用 R2 功能时要求在账号里绑定一张银行卡/PayPal 做实名防滥用验证，但只要存储总体积不超过 **10.00 GB**（后台有醒目剩余空间进度条），**账单永远是 \$0.00**！
-
-### 第 1 步：在 Cloudflare 创建 1 个 KV 和 1 个 R2 存储桶（1 分钟）
-1. 登录你的 [Cloudflare 控制台](https://dash.cloudflare.com/)。
-2. **创建 KV**：左侧点 **Storage & Databases → KV → Create a namespace**，起名如 `patreon-gate-kv` 并创建。
-3. **创建 R2 云盘桶**：左侧点 **R2 Object Storage → Create bucket**，起名如 `my-patreon-mods`，保持默认点 **Create bucket**。
-
-### 第 2 步：新建空白 Worker 并粘贴单文件代码（1 分钟）
-1. 左侧点击 **Workers & Pages → Create → Create Worker**，起个名字点 **Deploy**。
-2. 点右上角 **Edit code**，删空里面的默认代码，把本仓库的 **[`worker.js`](./worker.js)** 全部复制粘贴进去，点击右上角 **Deploy**。
-
-### 第 3 步：绑定 `GATE_KV` 与 `GATE_R2`（1 分钟）
-1. 回到 Worker 管理页 → **Settings（设置） → Bindings（绑定）**。
-2. 点 **+ Add → KV Namespace**：变量名严格填 **`GATE_KV`**，选刚才建的 KV。
-3. 再点 **+ Add → R2 Bucket**：变量名严格填 **`GATE_R2`**，选刚才建的 R2 存储桶。
-4. 打开你的 Worker 网址（国内受众较多建议绑定你自己的二级域名如 `dl.你的域名.com`），在中文向导页点击 **「复制」** 按钮复制好你的回调网址 `https://你的域名/auth/callback`。
-
-### 第 4 步：去 Patreon 领钥匙并锁入 Cloudflare 保险箱（2 分钟）
-1. 打开 Patreon 官方开发者页：**https://www.patreon.com/portal/registration/register-clients**
-2. 点 **Create Client**（API Version 选 `2`），把刚才复制的 `https://你的域名/auth/callback` 填入 **Redirect URIs** 并按回车保存。
-3. 展开复制前两行 **`Client ID`** 和 **`Client Secret`**（⛔ **严禁复制下面两行 `Creator's Access Token`！**）。
-4. 回到 Cloudflare Worker 的 **Settings → Variables and Secrets**，点 3 次 **+ Add**，类型全选 **`Secret`（加密机密）**：
-   - `PATREON_CLIENT_ID` → 粘贴第 1 行 Client ID
-   - `PATREON_CLIENT_SECRET` → 粘贴第 2 行 Client Secret（保存后变 `••••••••` 永久隐藏防盗）
-   - `CREATOR_EMAIL` → 填写你自己登录 Patreon 的邮箱
-
-### 第 5 步：登录 `/admin` 拖拽上传 MOD 开始发放！
-打开 **`https://你的域名/admin`** 用创作者 Patreon 一键登录：
-1. 把本地打包好的 `.zip` / `.7z` 拖进顶部的 **「📤 拖拽 MOD 压缩包上传」** 虚线框；
-2. 在下方对应赞助档位的蓝色下拉框里点选刚上传的 MOD 文件，点右上角 **「💾 保存全部设置」** 即可！
+代码已内置动态域名自适应，无需修改任何代码或环境变量：
+1. 在 Cloudflare Worker 的 **设置 (Settings) → 域和路由 (Domains & Routes)** 中点击 **添加 → 自定义域**（如 `dl.你的域名.com`）；
+2. 前往 [Patreon 开发者客户端后台](https://www.patreon.com/portal/registration/register-clients) 点编辑，把 `https://dl.你的域名.com/auth/callback` 添加进 **Redirect URIs** 保存即可。
 
 ---
 
 ## 🛠️ 开发者本地模拟测试（可选）
 
-内置了零依赖的本地 KV + 本地磁盘 R2 分片上传/流式 Range 下载模拟器（端口默认 `8788`）：
+内置零外部依赖的本地 KV + 本地磁盘 R2 分片上传/流式 Range 下载模拟器（默认端口 `8788`）：
 
 ```bash
 cp .dev.vars.example .dev.vars
 npm start
-# 修改 src/ 后重新生成单文件 worker.js：
+# 修改 src/ 后重新打包单文件 worker.js：
 npm run build
 ```
 

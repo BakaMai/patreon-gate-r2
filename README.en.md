@@ -1,4 +1,4 @@
-# 🗄️ Patreon Gate R2 (Standard Edition)
+# 🗄️ Patreon Gate R2
 
 **Zero-Database Patreon OAuth 2.0 Gate + Built-in Free 10GB Cloudflare R2 MOD Hosting & Self-Destructing IP-Bound Links**
 
@@ -6,40 +6,36 @@
 
 ---
 
-## ✨ Why Patreon Gate R2?
+## ✨ Key Highlights
 
-- **💰 10.00 GB Free R2 Storage + $0 Global Bandwidth**: Store ~80–150 MOD packages (`30–150 MB` each) for free with full-speed global downloads and zero egress fees.
-- **🔥 Zero Passwords to Rotate — Self-Destructing IP-Bound Links**: Verified subscribers receive personal HMAC-signed download URLs locked to their current IP address that expire automatically in 15 minutes (with full `HTTP 206 Range` resume/IDM support and no "Import to My Drive" button).
-- **📤 Built-in Admin MOD Manager & 10GB Quota Meter**:
-  - Live visual storage meter showing used space, **exact remaining free capacity out of 10.00 GB**, file count, and estimated MOD capacity remaining;
-  - Drag-and-drop multi-file uploader with automatic **15 MB chunked multipart upload** (smoothly bypassing Cloudflare Free Plan's 100 MB single-request cap for 150 MB–500 MB+ archives!).
-- **🎁 Custom High-Tier Perks + Dual-Track Logging + 5 Languages**: Includes EN / zh-CN / zh-TW / JA / KO instant switching, rolling 100-event bot/rapid-login radar, and 90-day pure English delivery proofs for Patreon Support disputes.
+- **💰 10.00 GB Free R2 Storage + \$0 Global Bandwidth + 9.85 GB Hard Kill Switch**: Store ~80–150 MOD archives (`30–150 MB` each) with full-speed global downloads and zero egress fees. Built-in client & server `9.85 GB` hard ceiling guarantees **\$0.00** monthly bills (you can verify Cloudflare R2 with your own PayPal — no credit card required).
+- **📁 One-Time Folder Binding & 15 MB Chunked Multipart Upload**: Create R2 folders (e.g. `BASIC`, `VIP`) and bind a folder to a Patreon tier once — future MODs dropped into that folder unlock automatically with a `NEW` badge. Archives over 15 MB automatically upload in 15 MB resumable chunks.
+- **🔥 Self-Destructing IP-Bound Links + Instant Blocklist Revocation + 24h Anti-Scraping Cap**:
+  - Minimal Patreon OAuth 2.0 scope (`identity + identity[email]` — never reads subscribers' other creator memberships);
+  - Personal HMAC-signed `/dl/*` URLs locked to client IP with `HTTP 206 Range` resume support;
+  - Visual Blocklist Manager (`UID + Name + Email`, dropdown picker, drag-select batch unban) that **revokes active download links immediately**;
+  - Configurable 24-hour distinct-MOD download cap per user (default `20`, Range resumes unaffected).
+- **🎁 Extra Tier Perks + 90-Day English Dispute Proofs + 5 Languages**: Automatic browser `Accept-Language` detection (`en`, `zh-CN`, `zh-TW`, `ja`, `ko` — zero tracking/language cookies) and 90-day English CSV delivery proofs for Patreon Support chargeback disputes.
 
 ---
 
-## ⚡ Zero-Experience One-Click Auto-Setup (2 Easy Ways)
+## ⚡ One-Click Auto-Setup & Lossless Upgrades
 
-> Prerequisite: Register your own **Cloudflare account** and create an OAuth Client (API v2) at [Patreon Developer Portal](https://www.patreon.com/portal/registration/register-clients) to get your `Client ID` and `Client Secret`.
+### Option A: Windows Zero-Dependency GUI Installer (`OneClick-Setup.bat`) ⭐ Recommended
+1. Click **`Code → Download ZIP`**, extract the folder, and open **[`【先看我】图文保姆级3分钟开通教程.html`](./【先看我】图文保姆级3分钟开通教程.html)** (offline illustrated guide) or double-click **[`OneClick-Setup.bat`](./OneClick-Setup.bat)**.
+2. Use the 3 quick buttons to activate free R2, generate a pre-scoped Cloudflare API token, and copy your Patreon `Client ID` & `Client Secret`.
+3. Click Deploy — `GATE_KV`, `GATE_R2`, and encrypted Secrets are provisioned automatically in 5 seconds!
+4. **1-Click Returning User Upgrade**: Future versions upgrade losslessly in 3 seconds via the **Upgrade** banner (preserving all Secrets, KV config, and R2 files via Windows DPAPI + Cloudflare `{ type: "inherit" }`).
 
-### Option A: Official "Deploy to Cloudflare" Web Button
+### Option B: Official "Deploy to Cloudflare" Web Button
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/BakaMai/patreon-gate-r2)
 
-Automatically provisions `GATE_KV` + `GATE_R2` bucket and prompts for your 3 encrypted secrets in one guided web screen! Afterwards, paste your `https://<your-domain>/auth/callback` into Patreon's `Redirect URIs`.
-
-### Option B: Windows Zero-Dependency GUI Configurator (`OneClick-Setup.bat`)
-Download ZIP → extract → double-click **[`OneClick-Setup.bat`](./OneClick-Setup.bat)** on Windows 10/11 (no Node.js or CLI required). Click button ① to generate a pre-scoped Cloudflare token, fill in the form, and click Deploy!
-
 ---
 
-## 🛠️ Manual Browser Setup (Zero Software Required)
+## 🌐 Custom Domain (Optional, Zero Code Changes)
 
-1. **Create KV & R2**: In [Cloudflare Dashboard](https://dash.cloudflare.com/), create 1 **KV Namespace** and 1 **R2 Bucket**.
-2. **Deploy `worker.js`**: Create a new Worker → **Edit code** → paste **[`worker.js`](./worker.js)** → **Deploy**.
-3. **Bind `GATE_KV` & `GATE_R2`**: Under Worker **Settings → Bindings**, bind your KV as **`GATE_KV`** and your R2 bucket as **`GATE_R2`**. Open your Worker URL and copy the displayed `/auth/callback` Redirect URI.
-4. **Register Patreon Client**: At `https://www.patreon.com/portal/registration/register-clients` (API v2), add your Redirect URI and copy **only** `Client ID` and `Client Secret`.
-5. **Add 3 Secrets**: Under Worker **Settings → Variables and Secrets**, add 3 **`Secret`** entries: `PATREON_CLIENT_ID`, `PATREON_CLIENT_SECRET`, and `CREATOR_EMAIL`.
-
-Sign in at **`https://<your-domain>/admin`**, drag & drop your `.zip` / `.7z` MODs into R2, select them under each tier, and click **Save All Changes**!
+1. In Cloudflare Worker **Settings → Domains & Routes**, add your **Custom Domain** (e.g. `dl.yourdomain.com`).
+2. Add `https://dl.yourdomain.com/auth/callback` to **Redirect URIs** in your [Patreon Developer Portal](https://www.patreon.com/portal/registration/register-clients).
 
 ---
 

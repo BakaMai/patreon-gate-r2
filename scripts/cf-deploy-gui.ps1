@@ -15,6 +15,7 @@ $PatreonPortalUrl = "https://www.patreon.com/portal/registration/register-client
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $WorkerJsPath = Join-Path $RepoRoot "worker.js"
+$TutorialHtmlPath = Join-Path $RepoRoot "【先看我】图文保姆级3分钟开通教程.html"
 $ProfileDir = Join-Path $env:LOCALAPPDATA "PatreonGate"
 $ProfilePath = Join-Path $ProfileDir "deploy-profile.json"
 
@@ -151,12 +152,29 @@ $fontTitle = New-Object System.Drawing.Font("Microsoft YaHei UI", 13, [System.Dr
 $form.Font = $fontMain
 
 $lblHeader = New-Object System.Windows.Forms.Label
-$lblHeader.Text = "★ Patreon Gate R2 一键配置器 (自动建 KV + R2 + 加密密钥)"
+$lblHeader.Text = "★ Patreon Gate R2 一键配置器 (KV + R2 自动部署)"
 $lblHeader.Font = $fontTitle
 $lblHeader.ForeColor = [System.Drawing.Color]::FromArgb(56, 189, 248)
 $lblHeader.Location = New-Object System.Drawing.Point(22, 14)
-$lblHeader.Size = New-Object System.Drawing.Size(620, 28)
+$lblHeader.Size = New-Object System.Drawing.Size(475, 28)
 $form.Controls.Add($lblHeader)
+
+$btnOpenGuide = New-Object System.Windows.Forms.Button
+$btnOpenGuide.Text = "★ 必看图文教程"
+$btnOpenGuide.Font = $fontBold
+$btnOpenGuide.Location = New-Object System.Drawing.Point(504, 12)
+$btnOpenGuide.Size = New-Object System.Drawing.Size(130, 30)
+$btnOpenGuide.BackColor = [System.Drawing.Color]::FromArgb(217, 119, 6)
+$btnOpenGuide.ForeColor = [System.Drawing.Color]::White
+$btnOpenGuide.FlatStyle = "Flat"
+$btnOpenGuide.Add_Click({
+    if (Test-Path $TutorialHtmlPath) {
+        Start-Process $TutorialHtmlPath
+    } else {
+        Start-Process "https://github.com/BakaMai/patreon-gate-r2"
+    }
+})
+$form.Controls.Add($btnOpenGuide)
 
 $lblSub = New-Object System.Windows.Forms.Label
 $lblSub.Text = "请先登录好 Cloudflare 与 Patreon 账号（开通 R2 直接绑自己的 PayPal 即可，$0/月 + 9.85GB 自动防超额保护）。"
