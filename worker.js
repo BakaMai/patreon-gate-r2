@@ -140,7 +140,7 @@ const FRONT_I18N = {
     badge_paused: "暂停领取",
     eligible_tiers: "可领取的订阅档位：",
     no_tiers: "暂未配置档位",
-    btn_login: "使用 Patreon 账号登录验证",
+    btn_login: "使用 Patreon 账号验证",
     sec_notice:
       "安全说明：本页面通过 Patreon 官方 OAuth 2.0 授权核验订阅档位，绝不会触碰您的账号密码。",
     not_found_title: "链接无效",
@@ -218,7 +218,7 @@ const FRONT_I18N = {
     badge_paused: "暫停領取",
     eligible_tiers: "可領取的訂閱方案：",
     no_tiers: "暫未設定方案",
-    btn_login: "使用 Patreon 帳號登入驗證",
+    btn_login: "使用 Patreon 帳號驗證",
     sec_notice:
       "安全說明：本頁面透過 Patreon 官方 OAuth 2.0 授權核驗訂閱狀態，絕不會接觸您的帳號密碼。",
     not_found_title: "連結無效",
@@ -1990,16 +1990,9 @@ function renderFrontPage(lang, pageTitle, viewSpec, { status = 200, extraHeaders
       const box = document.getElementById("cardContent");
 
       if (s.view === "landing") {
-        const tiersHtml = (s.tiers && s.tiers.length)
-          ? s.tiers.map(x => \`<li>\${esc(x)}</li>\`).join("")
-          : \`<li>\${esc(t.no_tiers)}</li>\`;
         box.innerHTML = \`
           <h1>\${esc(s.customTitle)}</h1>
-          \${s.customSubtitle ? \`<p>\${esc(s.customSubtitle)}</p>\` : ""}
-          <div class="reward-box">
-            <div class="reward-title">\${esc(t.eligible_tiers)}</div>
-            <ul style="margin:6px 0 0 18px;padding:0;color:#cbd5e1;font-size:14px;line-height:1.7">\${tiersHtml}</ul>
-          </div>
+          \${s.customSubtitle ? \`<div class="reward-box" style="color:#cbd5e1;font-size:14.5px;line-height:1.65;white-space:pre-wrap">\${linkifyEsc(s.customSubtitle)}</div>\` : ""}
           <a class="btn" href="\${esc(s.loginHref)}">\${esc(t.btn_login)}</a>
           <div class="meta">\${esc(t.sec_notice)}</div>\`;
       } else if (s.view === "success") {

@@ -927,16 +927,9 @@ function renderFrontPage(lang, pageTitle, viewSpec, { status = 200, extraHeaders
       const box = document.getElementById("cardContent");
 
       if (s.view === "landing") {
-        const tiersHtml = (s.tiers && s.tiers.length)
-          ? s.tiers.map(x => \`<li>\${esc(x)}</li>\`).join("")
-          : \`<li>\${esc(t.no_tiers)}</li>\`;
         box.innerHTML = \`
           <h1>\${esc(s.customTitle)}</h1>
-          \${s.customSubtitle ? \`<p>\${esc(s.customSubtitle)}</p>\` : ""}
-          <div class="reward-box">
-            <div class="reward-title">\${esc(t.eligible_tiers)}</div>
-            <ul style="margin:6px 0 0 18px;padding:0;color:#cbd5e1;font-size:14px;line-height:1.7">\${tiersHtml}</ul>
-          </div>
+          \${s.customSubtitle ? \`<div class="reward-box" style="color:#cbd5e1;font-size:14.5px;line-height:1.65;white-space:pre-wrap">\${linkifyEsc(s.customSubtitle)}</div>\` : ""}
           <a class="btn" href="\${esc(s.loginHref)}">\${esc(t.btn_login)}</a>
           <div class="meta">\${esc(t.sec_notice)}</div>\`;
       } else if (s.view === "success") {
