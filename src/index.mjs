@@ -10,7 +10,8 @@ const KV_DELIVERY_KEY = "gate_deliveries_en_v1"; // 独立 90 天纯英文成功
 const MAX_STORED_DELIVERIES = 1000; // 存满 1000 个独立 (UID+作品) 仅约 350KB，远低于 KV 单键 25MB 上限
 const RECENT_UI_LIMIT = 100;
 const R2_FREE_QUOTA_BYTES = 10_000_000_000; // Cloudflare R2 Free Tier: 10.00 GB (10^9 Decimal Bytes)
-const DEFAULT_DL_TTL_MINUTES = 15; // Default signed download link expiry: 15 minutes // 实时动态与后台单页展示上限 100 条（CSV 可导出全量 90 天成功存证）
+const DEFAULT_DL_TTL_MINUTES = 15; // Default signed download link expiry: 15 minutes
+const NEW_BADGE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000; // Files uploaded within 7 days get NEW badge // 实时动态与后台单页展示上限 100 条（CSV 可导出全量 90 天成功存证）
 
 function toHex(bytes) {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -149,15 +150,34 @@ function getRedirectUri(env, urlObj) {
   return explicit || `${urlObj.origin}/auth/callback`;
 }
 
+function sanitizeFolderName(raw) {
+  return String(raw || "")
+    .replace(/[\\/]+/g, "")
+    .replace(/\.{2,}/g, "")
+    .replace(/[\x00-\x1f\x7f<>:"|?*]/g, "_")
+    .trim()
+    .replace(/^\.+|\.+$/g, "")
+    .slice(0, 60);
+}
+
 function sanitizeR2Key(rawName) {
-  const cleaned = String(rawName || "")
+  const parts = String(rawName || "")
     .replace(/\\/g, "/")
     .split("/")
-    .map((seg) => seg.trim().replace(/^\.+|\.+$/g, ""))
-    .filter((seg) => seg && seg !== "." && seg !== "..")
-    .join("/")
-    .replace(/[\x00-\x1f\x7f<>:"|?*]/g, "_");
-  return cleaned.slice(0, 180) || `mod_${Date.now()}.zip`;
+    .map((seg) => seg.trim().replace(/^\.+|\.+$/g, "").replace(/[\x00-\x1f\x7f<>:"|?*]/g, "_"))
+    .filter((seg) => seg && seg !== "." && seg !== "..");
+  if (parts.length === 0) return `mod_${Date.now()}.zip`;
+  if (parts.length === 1) return parts[0].slice(0, 160);
+  const folder = sanitizeFolderName(parts[0]);
+  const file = parts.slice(1).join("_").slice(0, 160);
+  return folder ? `${folder}/${file}` : file;
+}
+
+function splitR2KeyFolder(key) {
+  const s = String(key || "");
+  const slash = s.indexOf("/");
+  if (slash <= 0) return { folder: "", fileName: s };
+  return { folder: s.slice(0, slash), fileName: s.slice(slash + 1) };
 }
 
 function formatBytesHuman(bytes) {
@@ -168,9 +188,16 @@ function formatBytesHuman(bytes) {
   return n + " B";
 }
 
-async function listR2ModsAndQuota(env) {
+async function listR2ModsAndQuota(env, configuredFolders = []) {
+  const folderSet = new Set((Array.isArray(configuredFolders) ? configuredFolders : []).map(sanitizeFolderName).filter(Boolean));
   if (!env.GATE_R2) {
-    return { quotaBytes: R2_FREE_QUOTA_BYTES, usedBytes: 0, remainingBytes: R2_FREE_QUOTA_BYTES, files: [] };
+    return {
+      quotaBytes: R2_FREE_QUOTA_BYTES,
+      usedBytes: 0,
+      remainingBytes: R2_FREE_QUOTA_BYTES,
+      folders: Array.from(folderSet).sort(),
+      files: [],
+    };
   }
   const files = [];
   let usedBytes = 0;
@@ -181,7 +208,9 @@ async function listR2ModsAndQuota(env) {
       const sz = Number(obj.size || 0);
       usedBytes += sz;
       const upIso = obj.uploaded instanceof Date ? obj.uploaded.toISOString() : String(obj.uploaded || new Date().toISOString());
-      files.push({ key: obj.key, size: sz, uploaded: upIso });
+      const { folder, fileName } = splitR2KeyFolder(obj.key);
+      if (folder) folderSet.add(folder);
+      files.push({ key: obj.key, folder, fileName, size: sz, uploaded: upIso });
     }
     if (!listed?.truncated || !listed?.cursor) break;
     cursor = listed.cursor;
@@ -191,8 +220,28 @@ async function listR2ModsAndQuota(env) {
     quotaBytes: R2_FREE_QUOTA_BYTES,
     usedBytes,
     remainingBytes: Math.max(0, R2_FREE_QUOTA_BYTES - usedBytes),
+    folders: Array.from(folderSet).sort((a, b) => a.localeCompare(b)),
     files,
   };
+}
+
+async function listR2PrefixFiles(env, folderName) {
+  const clean = sanitizeFolderName(folderName);
+  if (!clean || !env.GATE_R2) return [];
+  const prefix = `${clean}/`;
+  const out = [];
+  let cursor = undefined;
+  for (let page = 0; page < 5; page++) {
+    const listed = await env.GATE_R2.list(cursor ? { prefix, limit: 1000, cursor } : { prefix, limit: 1000 });
+    for (const obj of listed?.objects || []) {
+      const upIso = obj.uploaded instanceof Date ? obj.uploaded.toISOString() : String(obj.uploaded || new Date().toISOString());
+      out.push({ key: obj.key, size: Number(obj.size || 0), uploaded: upIso });
+    }
+    if (!listed?.truncated || !listed?.cursor) break;
+    cursor = listed.cursor;
+  }
+  out.sort((a, b) => (Date.parse(b.uploaded) || 0) - (Date.parse(a.uploaded) || 0));
+  return out;
 }
 
 function toBase64UrlUtf8(str) {
@@ -295,6 +344,7 @@ async function loadGateConfig(env) {
       .map((s) => s.trim())
       .filter(Boolean),
     allowFreeTrial: String(env.ALLOW_FREE_TRIAL) === "true",
+    r2Folders: [],
     dlTtlMinutes: DEFAULT_DL_TTL_MINUTES,
     bindDlToIp: true,
     items: Object.keys(seedItems).length > 0 ? seedItems : {
@@ -669,7 +719,7 @@ function renderFrontPage(lang, pageTitle, viewSpec, { status = 200, extraHeaders
       padding: 24px;
     }
     .card {
-      max-width: 580px;
+      max-width: 660px;
       width: 100%;
       background: rgba(30, 41, 59, 0.94);
       border: 1px solid #334155;
@@ -726,6 +776,22 @@ function renderFrontPage(lang, pageTitle, viewSpec, { status = 200, extraHeaders
       padding: 1px 7px; font-size: 11.5px; cursor: pointer; margin-left: 6px; vertical-align: middle; font-family: inherit;
     }
     .copy-mini:hover { border-color: #38bdf8; color: #fff; }
+    .mod-search {
+      width: 100%; background: #0f172a; border: 1px solid #38bdf8; color: #f8fafc;
+      border-radius: 10px; padding: 10px 14px; font-size: 14px; margin: 12px 0 4px; font-family: inherit;
+    }
+    .mod-search:focus { outline: none; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25); }
+    .r2-scroll-list { max-height: 410px; overflow-y: auto; padding-right: 4px; }
+    .new-pill {
+      display: inline-block; background: rgba(34, 197, 94, 0.2); color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.4); border-radius: 5px; font-size: 10.5px;
+      font-weight: 800; padding: 1px 6px; margin-left: 6px; vertical-align: middle;
+    }
+    .folder-tag {
+      display: inline-block; background: rgba(251, 191, 36, 0.14); color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 5px; font-size: 11px;
+      font-weight: 700; padding: 1px 6px; margin-right: 6px;
+    }
     .meta {
       font-size: 12.5px; color: #94a3b8; margin-top: 22px; border-top: 1px solid #334155;
       padding-top: 14px; line-height: 1.6;
@@ -761,7 +827,13 @@ function renderFrontPage(lang, pageTitle, viewSpec, { status = 200, extraHeaders
         setTimeout(() => { btn.textContent = old; }, 1400);
       });
     }
-    function renderFront(lang) {
+    let frontModQuery = "";
+    function onFrontModSearch(val) {
+      frontModQuery = String(val || "");
+      const cur = document.getElementById("langSelect").value;
+      renderFront(cur, true);
+    }
+    function renderFront(lang, keepSearchFocus) {
       const t = DATA.dict[lang] || DATA.dict.en;
       const s = DATA.spec;
       document.documentElement.lang = lang;
@@ -783,21 +855,32 @@ function renderFrontPage(lang, pageTitle, viewSpec, { status = 200, extraHeaders
           <div class="meta">\${esc(t.sec_notice)}</div>\`;
       } else if (s.view === "success") {
         const tierSummary = s.isCreatorPreview ? t.ok_creator_preview : s.tierNamesJoined;
+        const totalR2Count = (s.rewards || []).reduce((acc, r) => acc + ((r.r2Downloads || []).length), 0);
+        const q = frontModQuery.trim().toLowerCase();
+        const searchBarHtml = totalR2Count >= 4
+          ? \`<input type="text" id="frontModSearchInput" class="mod-search" placeholder="\${esc(t.r2_search_ph)}" value="\${esc(frontModQuery)}" oninput="onFrontModSearch(this.value)">\`
+          : "";
         const cards = (s.rewards || []).map(r => {
-          const r2RowsHtml = (r.r2Downloads || []).map(d => \`
+          const allR2 = r.r2Downloads || [];
+          const filteredR2 = q
+            ? allR2.filter(d => d.name.toLowerCase().includes(q) || (d.folder || "").toLowerCase().includes(q))
+            : allR2;
+          const r2RowsHtml = filteredR2.map(d => \`
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#162036;border:1px solid #2d3f63;border-radius:9px;padding:9px 12px;margin:7px 0">
               <div style="min-width:0;word-break:break-all">
-                <div style="font-weight:700;color:#f8fafc;font-size:13.5px">📦 \${esc(d.name)}</div>
-                <div style="color:#94a3b8;font-size:12px">\${esc(d.sizeHuman)}</div>
+                <div style="font-weight:700;color:#f8fafc;font-size:13.5px">
+                  \${d.folder ? \`<span class="folder-tag">📁 \${esc(d.folder)}</span>\` : "📦 "}\${esc(d.name)}\${d.isNew ? \`<span class="new-pill">\${esc(t.r2_new_badge)}</span>\` : ""}
+                </div>
+                <div style="color:#94a3b8;font-size:12px;margin-top:2px">\${esc(d.sizeHuman)} · \${esc((d.uploaded || "").slice(0, 10))}</div>
               </div>
               <a class="btn" style="margin:0;padding:7px 14px;font-size:13px;white-space:nowrap;background:#0284c7" href="\${esc(d.url)}">\${esc(t.btn_dl_r2)}</a>
             </div>
           \`).join("");
-          const r2BlockHtml = r2RowsHtml
+          const r2BlockHtml = allR2.length > 0
             ? \`<div style="margin-bottom:10px">
-                <div class="kv" style="font-weight:600;color:#7dd3fc">\${esc(t.label_r2_files)}</div>
-                \${r2RowsHtml}
-                <div style="font-size:12px;color:#fbbf24;margin-top:5px">\${esc(fmt(t.r2_exp_hint, { mins: s.dlTtlMinutes || 15, ipNote: s.bindDlToIp ? t.r2_ip_bound_note : "" }))}</div>
+                <div class="kv" style="font-weight:600;color:#7dd3fc">\${esc(fmt(t.label_r2_files, { count: allR2.length }))}</div>
+                <div class="r2-scroll-list">\${r2RowsHtml || \`<div style="color:#64748b;font-size:13px;padding:8px 0">\${esc(t.r2_no_match)}</div>\`}</div>
+                <div style="font-size:12px;color:#fbbf24;margin-top:6px">\${esc(fmt(t.r2_exp_hint, { mins: s.dlTtlMinutes || 15, ipNote: s.bindDlToIp ? t.r2_ip_bound_note : "" }))}</div>
               </div>\`
             : "";
           const extrasHtml = (r.extraLinks || []).filter(x => x && x.url).map(ex => \`
@@ -823,6 +906,7 @@ function renderFrontPage(lang, pageTitle, viewSpec, { status = 200, extraHeaders
         box.innerHTML = \`
           <h1>\${esc(fmt(t.ok_welcome, { name: s.userName }))}</h1>
           <p>\${esc(t.ok_verified_tier)} <strong>\${esc(tierSummary)}</strong></p>
+          \${searchBarHtml}
           \${cards}
           \${s.primaryDriveUrl ? \`<a class="btn" href="\${esc(s.primaryDriveUrl)}" target="_blank" rel="noopener noreferrer">\${esc(t.btn_open_drive)}</a>\` : ""}
           \${s.isCreatorPreview ? \`<a class="btn secondary" href="/admin">⚙️ \${esc(t.btn_admin_entry)}</a>\` : ""}
@@ -830,6 +914,10 @@ function renderFrontPage(lang, pageTitle, viewSpec, { status = 200, extraHeaders
             \${esc(fmt(t.bound_footer_1, { name: s.userName, uid: s.userId }))}\${s.userEmail ? " · " + esc(s.userEmail) : ""}<br>
             \${esc(t.bound_footer_2)}
           </div>\`;
+        if (keepSearchFocus) {
+          const inp = document.getElementById("frontModSearchInput");
+          if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+        }
       } else if (s.view === "setup") {
         const row = (ok, txt) => \`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #1e293b;font-size:13.5px">
           <span style="color:\${ok ? '#cbd5e1' : '#fca5a5'}">\${esc(txt)}</span>
@@ -1103,14 +1191,30 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       height: 100%; background: linear-gradient(90deg, #0ea5e9, #22c55e); transition: width 0.25s ease;
     }
     .quota-bar-fill.warn { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+    .folder-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #1e293b;
+    }
+    .folder-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .folder-btn {
+      background: #0f172a; color: #cbd5e1; border: 1px solid #293856; border-radius: 9px;
+      padding: 7px 13px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+    }
+    .folder-btn.active {
+      background: rgba(251, 191, 36, 0.16); color: #fde68a; border-color: #fbbf24;
+    }
     .dropzone {
       border: 2px dashed #38bdf8; background: rgba(14, 165, 233, 0.06); border-radius: 14px;
-      padding: 22px 18px; text-align: center; cursor: pointer; transition: background 0.15s; margin-bottom: 16px;
+      padding: 18px; text-align: center; cursor: pointer; transition: background 0.15s; margin-bottom: 14px;
     }
     .dropzone.dragover { background: rgba(14, 165, 233, 0.16); border-color: #7dd3fc; }
+    .target-pill {
+      display: inline-block; background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.38);
+      color: #fde68a; border-radius: 999px; padding: 3px 12px; font-size: 12.5px; font-weight: 700; margin-bottom: 8px;
+    }
     .up-prog-wrap {
       display: none; background: #0f172a; border: 1px solid #334155; border-radius: 10px;
-      padding: 12px 14px; margin-bottom: 16px;
+      padding: 12px 14px; margin-bottom: 14px;
     }
     .up-prog-bar {
       width: 100%; height: 9px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 8px;
@@ -1121,12 +1225,19 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       border: 1px solid rgba(56, 189, 248, 0.4); color: #e0f2fe; border-radius: 8px;
       padding: 4px 10px; font-size: 12.5px; font-weight: 600; margin: 4px 6px 4px 0;
     }
+    .r2-chip.folder {
+      background: rgba(245, 158, 11, 0.16); border-color: rgba(251, 191, 36, 0.48); color: #fef08a;
+    }
     .r2-chip button {
       background: none; border: none; color: #fca5a5; cursor: pointer; font-weight: 800; padding: 0 2px; font-size: 13px;
     }
     select.r2-picker {
       width: 100%; background: #1e293b; border: 1px solid #38bdf8; color: #f8fafc;
       border-radius: 8px; padding: 8px 10px; font-size: 13.5px; font-family: inherit; margin-top: 6px;
+    }
+    select.move-sel {
+      background: #0f172a; color: #cbd5e1; border: 1px solid #334155; border-radius: 6px;
+      padding: 3px 7px; font-size: 11.5px; font-family: inherit; margin-right: 4px; cursor: pointer;
     }
     input[type="number"] {
       width: 100%; background: #1e293b; border: 1px solid #475569; color: #f8fafc;
@@ -1170,11 +1281,17 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       <div class="stats-grid" id="r2QuotaStats"></div>
       <div class="quota-bar-bg"><div class="quota-bar-fill" id="r2QuotaBar" style="width:0%"></div></div>
 
+      <div class="folder-bar">
+        <div class="folder-tabs" id="r2FolderTabs"></div>
+        <div id="r2FolderActions"></div>
+      </div>
+
       <input type="file" id="r2FileInput" multiple style="display:none" onchange="handleR2FileSelect(this.files)">
       <div class="dropzone" id="r2Dropzone" onclick="document.getElementById('r2FileInput').click()"
         ondragover="event.preventDefault();this.classList.add('dragover')"
         ondragleave="this.classList.remove('dragover')"
         ondrop="event.preventDefault();this.classList.remove('dragover');handleR2FileSelect(event.dataTransfer.files)">
+        <div class="target-pill" id="r2UploadTargetPill"></div>
         <div style="font-size:15px;font-weight:700;color:#e0f2fe" id="r2DropTitle"></div>
         <div style="font-size:12.5px;color:#94a3b8;margin-top:5px" id="r2DropSub"></div>
       </div>
@@ -1185,6 +1302,10 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
           <button type="button" class="btn danger" style="padding:4px 10px;font-size:12px" id="btnCancelUpload" onclick="cancelActiveUpload()"></button>
         </div>
         <div class="up-prog-bar"><div class="up-prog-fill" id="r2ProgFill"></div></div>
+      </div>
+
+      <div style="margin-bottom:12px">
+        <input type="text" id="r2AdminSearch" oninput="renderR2FilesTable()" style="max-width:380px">
       </div>
 
       <div id="r2FilesContainer"></div>
@@ -1277,7 +1398,8 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
     let feedLogs = STATE.recentFeed || [];
     let logs = STATE.recentDeliveries || [];
     let activeLogTab = "recent";
-    let r2State = STATE.r2 || { quotaBytes: 10000000000, usedBytes: 0, remainingBytes: 10000000000, files: [] };
+    let r2State = STATE.r2 || { quotaBytes: 10000000000, usedBytes: 0, remainingBytes: 10000000000, folders: [], files: [] };
+    let activeR2Folder = "__ALL__"; // "__ALL__", "__ROOT__", or folder name
     let uploadAbortCtrl = null;
     const openPerksSet = new Set();
 
@@ -1329,6 +1451,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       document.getElementById("btnRefreshR2").textContent = t.r2_btn_refresh;
       document.getElementById("r2DropTitle").textContent = t.r2_drop_title;
       document.getElementById("r2DropSub").textContent = t.r2_drop_sub;
+      document.getElementById("r2AdminSearch").placeholder = t.r2_filter_ph;
       document.getElementById("btnCancelUpload").textContent = t.r2_btn_cancel_up;
       document.getElementById("lblDlTtl").textContent = t.lbl_dl_ttl;
       document.getElementById("lblBindIp").textContent = t.lbl_bind_ip;
@@ -1396,16 +1519,103 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       return String(tpl || "").replace(/\{(\w+)\}/g, (_, k) => String((vars && vars[k]) ?? ""));
     }
 
-    function findBoundTiersForKey(r2Key) {
+    function getAllKnownFolders() {
+      const s = new Set([...(cfg.r2Folders || []), ...(r2State.folders || [])]);
+      (r2State.files || []).forEach(f => { if (f.folder) s.add(f.folder); });
+      return Array.from(s).filter(Boolean).sort((a, b) => a.localeCompare(b));
+    }
+
+    function countFilesInFolder(folderName) {
+      return (r2State.files || []).filter(f => f.folder === folderName).length;
+    }
+
+    function findBoundTiersForFile(f) {
       const hits = [];
       for (const [ik, pack] of Object.entries(cfg.items || {})) {
         for (const tr of pack?.tiers || []) {
-          if (Array.isArray(tr.r2Files) && tr.r2Files.includes(r2Key)) {
-            hits.push(ik + " / " + (tr.tierName || tr.tierId));
+          const byFile = Array.isArray(tr.r2Files) && tr.r2Files.includes(f.key);
+          const byFolder = Boolean(f.folder) && Array.isArray(tr.r2Folders) && tr.r2Folders.includes(f.folder);
+          if (byFile || byFolder) {
+            hits.push(ik + " / " + (tr.tierName || tr.tierId) + (byFolder ? " [📁]" : ""));
           }
         }
       }
       return hits;
+    }
+
+    function switchR2Folder(f) {
+      activeR2Folder = f;
+      renderR2Section();
+    }
+
+    async function promptCreateFolder() {
+      const raw = prompt(T().r2_prompt_folder);
+      if (!raw) return;
+      syncDomToState();
+      const resp = await fetch("/admin/api/r2/create-folder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": STATE.csrfToken },
+        body: JSON.stringify({ folder: raw }),
+      });
+      const res = await resp.json().catch(() => ({}));
+      if (resp.ok && res.ok) {
+        cfg.r2Folders = res.r2Folders || [];
+        r2State = res.r2;
+        activeR2Folder = res.folder;
+        renderR2Section();
+        renderItems();
+      } else {
+        showToast("Error: " + (res.error || resp.status), true);
+      }
+    }
+
+    async function deleteActiveFolder() {
+      if (activeR2Folder === "__ALL__" || activeR2Folder === "__ROOT__") return;
+      const t = T();
+      const cnt = countFilesInFolder(activeR2Folder);
+      const msg = cnt > 0
+        ? fmtTpl(t.r2_confirm_del_folder_files, { folder: activeR2Folder, count: cnt })
+        : fmtTpl(t.r2_confirm_del_folder_empty, { folder: activeR2Folder });
+      if (!confirm(msg)) return;
+      syncDomToState();
+      const resp = await fetch("/admin/api/r2/delete-folder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": STATE.csrfToken },
+        body: JSON.stringify({ folder: activeR2Folder }),
+      });
+      const res = await resp.json().catch(() => ({}));
+      if (resp.ok && res.ok) {
+        cfg = res.config;
+        r2State = res.r2;
+        activeR2Folder = "__ALL__";
+        renderR2Section();
+        renderItems();
+      } else {
+        showToast("Error: " + (res.error || resp.status), true);
+      }
+    }
+
+    async function moveR2File(sel, fromKey) {
+      const val = sel.value;
+      sel.value = "";
+      if (val === "") return;
+      const toFolder = val === "__ROOT__" ? "" : val;
+      syncDomToState();
+      const resp = await fetch("/admin/api/r2/move", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": STATE.csrfToken },
+        body: JSON.stringify({ fromKey, toFolder }),
+      });
+      const res = await resp.json().catch(() => ({}));
+      if (resp.ok && res.ok) {
+        cfg = res.config;
+        r2State = res.r2;
+        showToast(fmtTpl(T().r2_moved_toast, { dest: toFolder ? ("📁 " + toFolder + "/") : T().r2_tab_root }));
+        renderR2Section();
+        renderItems();
+      } else {
+        showToast("Move error: " + (res.error || resp.status), true);
+      }
     }
 
     function renderR2Section() {
@@ -1415,6 +1625,12 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       const rem = Math.max(0, quota - used);
       const pct = Math.min(100, (used / quota) * 100);
       const estModsLeft = Math.floor(rem / (80 * 1000 * 1000));
+      const allFiles = r2State.files || [];
+      const folders = getAllKnownFolders();
+
+      if (activeR2Folder !== "__ALL__" && activeR2Folder !== "__ROOT__" && !folders.includes(activeR2Folder)) {
+        activeR2Folder = "__ALL__";
+      }
 
       document.getElementById("r2QuotaStats").innerHTML = \`
         <div class="stat-card">
@@ -1426,7 +1642,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
           <div class="stat-lbl">\${esc(t.r2_free_label)}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-num">\${(r2State.files || []).length}</div>
+          <div class="stat-num">\${allFiles.length}</div>
           <div class="stat-lbl">\${esc(t.r2_count_label)}</div>
         </div>
         <div class="stat-card">
@@ -1439,19 +1655,56 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       bar.style.width = pct.toFixed(2) + "%";
       bar.classList.toggle("warn", pct >= 80);
 
+      const rootCnt = allFiles.filter(f => !f.folder).length;
+      const folderBtnsHtml = [
+        \`<button type="button" class="folder-btn \${activeR2Folder === '__ALL__' ? 'active' : ''}" onclick="switchR2Folder('__ALL__')">\${esc(t.r2_tab_all)} (\${allFiles.length})</button>\`,
+        \`<button type="button" class="folder-btn \${activeR2Folder === '__ROOT__' ? 'active' : ''}" onclick="switchR2Folder('__ROOT__')">\${esc(t.r2_tab_root)} (\${rootCnt})</button>\`,
+        ...folders.map(fd => {
+          const cnt = countFilesInFolder(fd);
+          return \`<button type="button" class="folder-btn \${activeR2Folder === fd ? 'active' : ''}" data-fd="\${encodeURIComponent(fd)}" onclick="switchR2Folder(decodeURIComponent(this.getAttribute('data-fd')))">📁 \${esc(fd)} (\${cnt})</button>\`;
+        }),
+        \`<button type="button" class="btn blue" style="padding:6px 12px;font-size:12.5px" onclick="promptCreateFolder()">\${esc(t.r2_btn_new_folder)}</button>\`,
+      ].join("");
+      document.getElementById("r2FolderTabs").innerHTML = folderBtnsHtml;
+
+      document.getElementById("r2FolderActions").innerHTML =
+        (activeR2Folder !== "__ALL__" && activeR2Folder !== "__ROOT__")
+          ? \`<button type="button" class="btn danger" style="padding:6px 11px;font-size:12px" onclick="deleteActiveFolder()">\${esc(fmtTpl(t.r2_btn_del_folder, { folder: activeR2Folder }))}</button>\`
+          : "";
+
+      const isTargetFolder = activeR2Folder !== "__ALL__" && activeR2Folder !== "__ROOT__";
+      const targetTxt = isTargetFolder ? ("📁 " + activeR2Folder + "/") : t.r2_target_root;
+      document.getElementById("r2UploadTargetPill").textContent = fmtTpl(t.r2_upload_target, { target: targetTxt });
+
+      renderR2FilesTable();
+    }
+
+    function renderR2FilesTable() {
+      const t = T();
       const box = document.getElementById("r2FilesContainer");
-      const files = r2State.files || [];
-      if (files.length === 0) {
+      const allFiles = r2State.files || [];
+      const folders = getAllKnownFolders();
+      const q = (document.getElementById("r2AdminSearch").value || "").trim().toLowerCase();
+
+      const filtered = allFiles.filter(f => {
+        if (activeR2Folder === "__ROOT__" && f.folder) return false;
+        if (activeR2Folder !== "__ALL__" && activeR2Folder !== "__ROOT__" && f.folder !== activeR2Folder) return false;
+        if (q && !f.key.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
         box.innerHTML = \`<p style="color:#64748b;margin:0">\${esc(t.r2_no_files)}</p>\`;
         return;
       }
 
       box.innerHTML = \`
-        <div style="overflow-x:auto">
+        <div style="overflow-x:auto;max-height:460px;overflow-y:auto">
           <table>
             <thead>
               <tr>
                 <th>\${esc(t.r2_col_name)}</th>
+                <th>\${esc(t.r2_col_folder)}</th>
                 <th>\${esc(t.r2_col_size)}</th>
                 <th>\${esc(t.r2_col_date)}</th>
                 <th>\${esc(t.r2_col_bound)}</th>
@@ -1459,17 +1712,29 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
               </tr>
             </thead>
             <tbody>
-              \${files.map((f) => {
-                const bound = findBoundTiersForKey(f.key);
+              \${filtered.map((f) => {
+                const bound = findBoundTiersForFile(f);
                 const boundHtml = bound.length > 0
                   ? bound.map(b => \`<span class="status-pill ok" style="margin:2px 4px 2px 0;font-size:11px">\${esc(b)}</span>\`).join("")
                   : \`<span style="color:#64748b;font-size:12px">\${esc(t.r2_unbound)}</span>\`;
+                const moveOpts = [
+                  ...(f.folder ? [\`<option value="__ROOT__">\${esc(t.r2_move_root)}</option>\`] : []),
+                  ...folders.filter(fd => fd !== f.folder).map(fd => \`<option value="\${esc(fd)}">📁 \${esc(fd)}/</option>\`),
+                ].join("");
+                const moveSelectHtml = moveOpts
+                  ? \`<select class="move-sel" data-fk="\${encodeURIComponent(f.key)}" onchange="moveR2File(this, decodeURIComponent(this.getAttribute('data-fk')))">
+                      <option value="">\${esc(t.r2_move_ph)}</option>
+                      \${moveOpts}
+                    </select>\`
+                  : "";
                 return \`<tr>
-                  <td style="font-weight:700;color:#f8fafc;word-break:break-all">📦 \${esc(f.key)}</td>
+                  <td style="font-weight:700;color:#f8fafc;word-break:break-all">📦 \${esc(f.fileName || f.key)}</td>
+                  <td style="white-space:nowrap">\${f.folder ? \`<span class="r2-chip folder" style="margin:0;padding:2px 8px;font-size:11.5px">📁 \${esc(f.folder)}</span>\` : \`<span style="color:#64748b;font-size:12px">-</span>\`}</td>
                   <td style="white-space:nowrap;color:#7dd3fc;font-weight:600">\${fmtBytes(f.size)}</td>
                   <td style="white-space:nowrap;color:#94a3b8">\${esc((f.uploaded || "").replace("T", " ").slice(0, 19))}</td>
                   <td>\${boundHtml}</td>
                   <td style="white-space:nowrap">
+                    \${moveSelectHtml}
                     <a class="btn ghost" style="padding:4px 9px;font-size:11.5px;margin-right:4px" href="/admin/api/r2/test-dl?key=\${encodeURIComponent(f.key)}" target="_blank">\${esc(t.r2_btn_test_dl)}</a>
                     <button type="button" class="btn danger" style="padding:4px 9px;font-size:11.5px" data-r2key="\${encodeURIComponent(f.key)}" onclick="deleteR2File(decodeURIComponent(this.getAttribute('data-r2key')))">\${esc(t.r2_btn_del)}</button>
                   </td>
@@ -1504,6 +1769,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       document.getElementById("r2FileInput").value = "";
       syncDomToState();
 
+      const targetPrefix = (activeR2Folder !== "__ALL__" && activeR2Folder !== "__ROOT__") ? (activeR2Folder + "/") : "";
       const CHUNK_SIZE = 15 * 1024 * 1024;
       const progWrap = document.getElementById("r2ProgWrap");
       const progTxt = document.getElementById("r2ProgTxt");
@@ -1514,6 +1780,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
         uploadAbortCtrl = new AbortController();
         const signal = uploadAbortCtrl.signal;
         const mime = file.type || "application/octet-stream";
+        const destKey = targetPrefix + file.name;
         let activeMpu = null;
 
         try {
@@ -1521,7 +1788,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
             const pct = file.size > 0 ? Math.min(100, Math.round((doneBytes / file.size) * 100)) : 100;
             progFill.style.width = pct + "%";
             progTxt.textContent = fmtTpl(T().r2_uploading, {
-              name: file.name,
+              name: destKey,
               pct,
               done: fmtBytes(doneBytes),
               total: fmtBytes(file.size),
@@ -1530,7 +1797,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
           updateUi(0);
 
           if (file.size <= CHUNK_SIZE) {
-            const resp = await fetch("/admin/api/r2/upload-single?key=" + encodeURIComponent(file.name) + "&type=" + encodeURIComponent(mime), {
+            const resp = await fetch("/admin/api/r2/upload-single?key=" + encodeURIComponent(destKey) + "&type=" + encodeURIComponent(mime), {
               method: "POST",
               headers: { "X-CSRF-Token": STATE.csrfToken, "Content-Type": mime },
               body: file,
@@ -1543,7 +1810,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
             const initResp = await fetch("/admin/api/r2/mpu-create", {
               method: "POST",
               headers: { "Content-Type": "application/json", "X-CSRF-Token": STATE.csrfToken },
-              body: JSON.stringify({ key: file.name, contentType: mime }),
+              body: JSON.stringify({ key: destKey, contentType: mime }),
               signal,
             });
             const initJson = await initResp.json().catch(() => ({}));
@@ -1592,7 +1859,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
             activeMpu = null;
           }
 
-          showToast(fmtTpl(T().r2_upload_done, { name: file.name }));
+          showToast(fmtTpl(T().r2_upload_done, { name: destKey }));
         } catch (err) {
           if (activeMpu) {
             fetch("/admin/api/r2/mpu-abort", {
@@ -1616,7 +1883,8 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
     async function deleteR2File(r2Key) {
       syncDomToState();
       const t = T();
-      const bound = findBoundTiersForKey(r2Key);
+      const fileObj = (r2State.files || []).find(f => f.key === r2Key) || { key: r2Key, folder: "" };
+      const bound = findBoundTiersForFile(fileObj);
       const warn = bound.length > 0 ? fmtTpl(t.r2_bound_warn, { where: bound.join(", ") }) : "";
       if (!confirm(fmtTpl(t.r2_confirm_del, { key: r2Key, boundWarn: warn }))) return;
 
@@ -1635,13 +1903,9 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       }
     }
 
-    function attachR2ToTier(sel, itemKey, tierId) {
-      const r2Key = sel.value;
-      sel.value = "";
-      if (!r2Key) return;
-      syncDomToState();
+    function ensureTierEntry(itemKey, tierId) {
       const item = cfg.items[itemKey];
-      if (!item) return;
+      if (!item) return null;
       let tier = (item.tiers || []).find(x => String(x.tierId) === String(tierId));
       if (!tier) {
         const kt = (cfg.knownTiers || []).find(k => String(k.tierId) === String(tierId));
@@ -1649,6 +1913,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
           tierId: String(tierId),
           tierName: kt ? kt.title : "Tier " + tierId,
           minAmountCents: kt ? kt.amountCents : 0,
+          r2Folders: [],
           r2Files: [],
           driveUrl: "",
           extractCode: "",
@@ -1659,8 +1924,34 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
         };
         item.tiers = [...(item.tiers || []), tier];
       }
+      if (!Array.isArray(tier.r2Folders)) tier.r2Folders = [];
       if (!Array.isArray(tier.r2Files)) tier.r2Files = [];
-      if (!tier.r2Files.includes(r2Key)) tier.r2Files.push(r2Key);
+      return tier;
+    }
+
+    function attachR2SelectionToTier(sel, itemKey, tierId) {
+      const val = sel.value;
+      sel.value = "";
+      if (!val) return;
+      syncDomToState();
+      const tier = ensureTierEntry(itemKey, tierId);
+      if (!tier) return;
+      if (val.startsWith("folder:")) {
+        const fd = val.slice(7);
+        if (fd && !tier.r2Folders.includes(fd)) tier.r2Folders.push(fd);
+      } else if (val.startsWith("file:")) {
+        const rk = val.slice(5);
+        if (rk && !tier.r2Files.includes(rk)) tier.r2Files.push(rk);
+      }
+      renderR2Section();
+      renderItems();
+    }
+
+    function removeR2FolderFromTier(itemKey, tierId, folderName) {
+      syncDomToState();
+      const tier = (cfg.items[itemKey]?.tiers || []).find(x => String(x.tierId) === String(tierId));
+      if (!tier || !Array.isArray(tier.r2Folders)) return;
+      tier.r2Folders = tier.r2Folders.filter(f => f !== folderName);
       renderR2Section();
       renderItems();
     }
@@ -1691,16 +1982,35 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
           const existing = (item.tiers || []).find(x => String(x.tierId) === String(kt.tierId));
           const checked = Boolean(existing);
           const driveUrl = existing ? (existing.driveUrl ?? "") : "";
+          const r2Folders = existing && Array.isArray(existing.r2Folders) ? existing.r2Folders : [];
           const r2Files = existing && Array.isArray(existing.r2Files) ? existing.r2Files : [];
+          const allKnownFolders = getAllKnownFolders();
           const sizeMap = new Map((r2State.files || []).map(f => [f.key, f.size]));
-          const r2ChipsHtml = r2Files.map((rk) => {
-            const szTxt = sizeMap.has(rk) ? " (" + fmtBytes(sizeMap.get(rk)) + ")" : " (missing in R2)";
+
+          const r2FolderChipsHtml = r2Folders.map((fd) => {
+            const cnt = countFilesInFolder(fd);
+            return \`<span class="r2-chip folder" data-r2-folder="\${encodeURIComponent(fd)}">\${esc(t.r2_chip_folder_prefix)}<strong>\${esc(fd)}/</strong>\${esc(fmtTpl(t.r2_folder_count_suffix, { count: cnt }))} <button type="button" data-fd="\${encodeURIComponent(fd)}" onclick="removeR2FolderFromTier('\${esc(key)}','\${esc(kt.tierId)}',decodeURIComponent(this.getAttribute('data-fd')))">✕</button></span>\`;
+          }).join("");
+
+          const r2FileChipsHtml = r2Files.map((rk) => {
+            const szTxt = sizeMap.has(rk) ? " (" + fmtBytes(sizeMap.get(rk)) + ")" : " (missing)";
             return \`<span class="r2-chip" data-r2-file="\${encodeURIComponent(rk)}">📦 \${esc(rk)}\${esc(szTxt)} <button type="button" data-rk="\${encodeURIComponent(rk)}" onclick="removeR2FromTier('\${esc(key)}','\${esc(kt.tierId)}',decodeURIComponent(this.getAttribute('data-rk')))">✕</button></span>\`;
           }).join("");
-          const r2OptionsHtml = (r2State.files || [])
-            .filter(f => !r2Files.includes(f.key))
-            .map(f => \`<option value="\${esc(f.key)}">📦 \${esc(f.key)} (\${fmtBytes(f.size)})</option>\`)
+
+          const folderOptsHtml = allKnownFolders
+            .filter(fd => !r2Folders.includes(fd))
+            .map(fd => \`<option value="folder:\${esc(fd)}">📁 \${esc(fd)}/ (\${countFilesInFolder(fd)} files)</option>\`)
             .join("");
+
+          const fileOptsHtml = (r2State.files || [])
+            .filter(f => !r2Files.includes(f.key) && (!f.folder || !r2Folders.includes(f.folder)))
+            .map(f => \`<option value="file:\${esc(f.key)}">📦 \${esc(f.key)} (\${fmtBytes(f.size)})</option>\`)
+            .join("");
+
+          const optGroupsHtml = [
+            folderOptsHtml ? \`<optgroup label="\${esc(t.r2_opt_group_folders)}">\${folderOptsHtml}</optgroup>\` : "",
+            fileOptsHtml ? \`<optgroup label="\${esc(t.r2_opt_group_files)}">\${fileOptsHtml}</optgroup>\` : "",
+          ].join("");
           const extractCode = existing ? (existing.extractCode || "") : "";
           const note = existing ? (existing.note || "") : "";
           const extraLinks = existing && Array.isArray(existing.extraLinks) ? existing.extraLinks : [];
@@ -1729,10 +2039,10 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
               </div>
               <div style="background:rgba(2,132,199,0.08);border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:11px 12px;margin-bottom:10px">
                 <label style="color:#7dd3fc;margin-bottom:4px">\${esc(t.lbl_r2_tier_files)}</label>
-                <div class="tier-r2-chips">\${r2ChipsHtml}</div>
-                <select class="r2-picker" onchange="attachR2ToTier(this,'\${esc(key)}','\${esc(kt.tierId)}')">
+                <div class="tier-r2-chips">\${r2FolderChipsHtml}\${r2FileChipsHtml}</div>
+                <select class="r2-picker" onchange="attachR2SelectionToTier(this,'\${esc(key)}','\${esc(kt.tierId)}')">
                   <option value="">\${esc(t.r2_select_placeholder)}</option>
-                  \${r2OptionsHtml}
+                  \${optGroupsHtml}
                 </select>
               </div>
               <div class="row" style="margin-bottom:8px">
@@ -1825,8 +2135,13 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
               const code = er.querySelector(".extra-code").value.trim();
               if (label || url || code) extraLinks.push({ label, url, code });
             });
+            const r2Folders = [];
+            slot.querySelectorAll("[data-r2-folder]").forEach((ch) => {
+              const fd = decodeURIComponent(ch.getAttribute("data-r2-folder") || "");
+              if (fd) r2Folders.push(fd);
+            });
             const r2Files = [];
-            slot.querySelectorAll(".r2-chip").forEach((ch) => {
+            slot.querySelectorAll("[data-r2-file]").forEach((ch) => {
               const rk = decodeURIComponent(ch.getAttribute("data-r2-file") || "");
               if (rk) r2Files.push(rk);
             });
@@ -1834,6 +2149,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
               tierId: slot.getAttribute("data-tier-id"),
               tierName: slot.getAttribute("data-tier-name"),
               minAmountCents: Number(slot.getAttribute("data-cents") || 0),
+              r2Folders,
               r2Files,
               driveUrl: slot.querySelector(".tier-url").value.trim(),
               extractCode: slot.querySelector(".tier-code").value.trim(),
@@ -1902,6 +2218,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
           tierId: kt.tierId,
           tierName: kt.title,
           minAmountCents: kt.amountCents,
+          r2Folders: [],
           r2Files: [],
           driveUrl: "",
           extractCode: "",
@@ -2362,7 +2679,7 @@ export default {
       const [recentFeed, deliveries, r2Data] = await Promise.all([
         getRecentFeedEvents(env, creatorId),
         getDeliveryRecords(env, creatorId),
-        listR2ModsAndQuota(env),
+        listR2ModsAndQuota(env, config.r2Folders || []),
       ]);
       return renderAdminDashboard(url.origin, lang, adminSession, config, recentFeed, deliveries, r2Data);
     }
@@ -2441,8 +2758,72 @@ export default {
       }
 
       if (url.pathname === "/admin/api/r2/list") {
-        const r2 = await listR2ModsAndQuota(env);
+        const cfg = preConfig || (await loadGateConfig(env));
+        const r2 = await listR2ModsAndQuota(env, cfg.r2Folders || []);
         return Response.json({ ok: true, r2 });
+      }
+
+      if (url.pathname === "/admin/api/r2/create-folder") {
+        const body = await request.json().catch(() => ({}));
+        const folder = sanitizeFolderName(body?.folder || "");
+        if (!folder) return Response.json({ ok: false, error: "Invalid folder name" }, { status: 400 });
+        const cfg = preConfig || (await loadGateConfig(env));
+        const set = new Set([...(cfg.r2Folders || []), folder]);
+        cfg.r2Folders = Array.from(set).sort((a, b) => a.localeCompare(b));
+        await saveGateConfig(env, cfg);
+        const r2 = await listR2ModsAndQuota(env, cfg.r2Folders);
+        return Response.json({ ok: true, folder, r2Folders: cfg.r2Folders, r2 });
+      }
+
+      if (url.pathname === "/admin/api/r2/delete-folder") {
+        const body = await request.json().catch(() => ({}));
+        const folder = sanitizeFolderName(body?.folder || "");
+        if (!folder) return Response.json({ ok: false, error: "Invalid folder" }, { status: 400 });
+        const inside = await listR2PrefixFiles(env, folder);
+        if (inside.length > 0) {
+          await env.GATE_R2.delete(inside.map((f) => f.key));
+        }
+        const cfg = preConfig || (await loadGateConfig(env));
+        cfg.r2Folders = (cfg.r2Folders || []).filter((f) => f !== folder);
+        for (const pack of Object.values(cfg.items || {})) {
+          for (const tr of pack?.tiers || []) {
+            if (Array.isArray(tr.r2Folders)) tr.r2Folders = tr.r2Folders.filter((f) => f !== folder);
+            if (Array.isArray(tr.r2Files)) tr.r2Files = tr.r2Files.filter((k) => !k.startsWith(folder + "/"));
+          }
+        }
+        await saveGateConfig(env, cfg);
+        const r2 = await listR2ModsAndQuota(env, cfg.r2Folders);
+        return Response.json({ ok: true, config: cfg, r2 });
+      }
+
+      if (url.pathname === "/admin/api/r2/move") {
+        const body = await request.json().catch(() => ({}));
+        const fromKey = String(body?.fromKey || "");
+        const toFolder = sanitizeFolderName(body?.toFolder || "");
+        if (!fromKey) return Response.json({ ok: false, error: "Missing source key" }, { status: 400 });
+        const baseName = fromKey.split("/").pop() || fromKey;
+        const newKey = toFolder ? `${toFolder}/${baseName}` : baseName;
+        const cfg = preConfig || (await loadGateConfig(env));
+        if (newKey !== fromKey) {
+          const oldObj = await env.GATE_R2.get(fromKey);
+          if (!oldObj) return Response.json({ ok: false, error: "Source file not found" }, { status: 404 });
+          await env.GATE_R2.put(newKey, oldObj.body, { httpMetadata: oldObj.httpMetadata });
+          await env.GATE_R2.delete(fromKey);
+          for (const pack of Object.values(cfg.items || {})) {
+            for (const tr of pack?.tiers || []) {
+              if (Array.isArray(tr.r2Files)) {
+                tr.r2Files = tr.r2Files.map((k) => (k === fromKey ? newKey : k));
+              }
+            }
+          }
+          if (toFolder) {
+            const set = new Set([...(cfg.r2Folders || []), toFolder]);
+            cfg.r2Folders = Array.from(set).sort((a, b) => a.localeCompare(b));
+          }
+          await saveGateConfig(env, cfg);
+        }
+        const r2 = await listR2ModsAndQuota(env, cfg.r2Folders || []);
+        return Response.json({ ok: true, newKey, config: cfg, r2 });
       }
 
       if (url.pathname === "/admin/api/r2/upload-single") {
@@ -2497,7 +2878,8 @@ export default {
         const key = String(body?.key || "");
         if (!key) return Response.json({ ok: false, error: "Missing key" }, { status: 400 });
         await env.GATE_R2.delete(key);
-        const r2 = await listR2ModsAndQuota(env);
+        const cfg = preConfig || (await loadGateConfig(env));
+        const r2 = await listR2ModsAndQuota(env, cfg.r2Folders || []);
         return Response.json({ ok: true, r2 });
       }
 
@@ -2532,20 +2914,28 @@ export default {
                   code: String(ex?.code || "").trim().slice(0, 120),
                 }))
                 .filter((ex) => ex.url);
+              const cleanR2Folders = Array.from(
+                new Set(
+                  (Array.isArray(t.r2Folders) ? t.r2Folders : [])
+                    .map(sanitizeFolderName)
+                    .filter(Boolean),
+                ),
+              ).slice(0, 25);
               const cleanR2Files = Array.from(
                 new Set(
                   (Array.isArray(t.r2Files) ? t.r2Files : [])
                     .map((rk) => String(rk || "").trim())
                     .filter(Boolean),
                 ),
-              ).slice(0, 25);
+              ).slice(0, 100);
               const customTitle = String(t.customTitle || "").trim().slice(0, 120);
               const customContent = String(t.customContent || "").trim().slice(0, 5000);
-              if (cleanR2Files.length === 0 && !driveUrl && cleanExtraLinks.length === 0 && !customContent) return null;
+              if (cleanR2Folders.length === 0 && cleanR2Files.length === 0 && !driveUrl && cleanExtraLinks.length === 0 && !customContent) return null;
               return {
                 tierId: String(t.tierId).trim(),
                 tierName: String(t.tierName || `Tier ${t.tierId}`).trim(),
                 minAmountCents: Number(t.minAmountCents || 0),
+                r2Folders: cleanR2Folders,
                 r2Files: cleanR2Files,
                 driveUrl,
                 extractCode: String(t.extractCode || "").trim(),
@@ -2776,6 +3166,7 @@ export default {
                   tierId: kt.tierId,
                   tierName: kt.title,
                   minAmountCents: kt.amountCents,
+                  r2Folders: [],
                   r2Files: [],
                   driveUrl: "",
                   extractCode: "",
@@ -2971,26 +3362,67 @@ export default {
       // 成功发放（DELIVERED）：写入「最近 100 条实时动态」；仅非创作者本人的真实付费订户才写入「90 天纯英文成功发放存证库」！
       const ttlMins = Number(config.dlTtlMinutes || DEFAULT_DL_TTL_MINUTES);
       const bindIp = config.bindDlToIp !== false;
+      const nowMs = Date.now();
+
+      // Pre-fetch each unique unlocked R2 folder in parallel (1 fast R2 list call per folder, even for 100+ MODs!)
+      const uniqueUnlockedFolders = new Set();
+      for (const r of unlockedRewards) {
+        for (const fd of Array.isArray(r.r2Folders) ? r.r2Folders : []) {
+          if (fd) uniqueUnlockedFolders.add(fd);
+        }
+      }
+      const folderCache = new Map();
+      await Promise.all(
+        Array.from(uniqueUnlockedFolders).map(async (fd) => {
+          folderCache.set(fd, await listR2PrefixFiles(env, fd));
+        }),
+      );
 
       let primaryUrl = "";
       let totalExtraLinks = 0;
       let hasCustomText = false;
-      const deliveredR2Names = [];
+      let totalR2Delivered = 0;
+      const seenR2Keys = new Set(); // Deduplicates shared folders across Basic + VIP tiers!
+      const summaryTags = [];
       const enrichedRewards = [];
 
       for (const r of unlockedRewards) {
-        const r2Downloads = [];
+        const tierCandidates = [];
+        for (const fd of Array.isArray(r.r2Folders) ? r.r2Folders : []) {
+          summaryTags.push(`Folder:${fd}/`);
+          for (const fObj of folderCache.get(fd) || []) {
+            tierCandidates.push({ key: fObj.key, size: fObj.size, uploaded: fObj.uploaded });
+          }
+        }
         for (const rk of Array.isArray(r.r2Files) ? r.r2Files : []) {
+          if (seenR2Keys.has(rk)) continue;
           const headMeta = await env.GATE_R2.head(rk);
-          const signedUrl = await createSignedR2Url(dlSecret, rk, userId, ipInfo.ip, ttlMins, bindIp);
+          if (headMeta) {
+            const upIso = headMeta.uploaded instanceof Date ? headMeta.uploaded.toISOString() : String(headMeta.uploaded || "");
+            tierCandidates.push({ key: rk, size: Number(headMeta.size || 0), uploaded: upIso });
+            summaryTags.push(rk);
+          }
+        }
+
+        const r2Downloads = [];
+        for (const cand of tierCandidates) {
+          if (seenR2Keys.has(cand.key)) continue;
+          seenR2Keys.add(cand.key);
+          const { folder, fileName } = splitR2KeyFolder(cand.key);
+          const signedUrl = await createSignedR2Url(dlSecret, cand.key, userId, ipInfo.ip, ttlMins, bindIp);
+          const upMs = Date.parse(cand.uploaded || "") || 0;
           r2Downloads.push({
-            key: rk,
-            name: rk.split("/").pop() || rk,
-            sizeHuman: headMeta ? formatBytesHuman(headMeta.size) : "R2 Object",
+            key: cand.key,
+            folder,
+            name: fileName || cand.key,
+            sizeHuman: formatBytesHuman(cand.size),
+            uploaded: cand.uploaded,
+            isNew: upMs > 0 && nowMs - upMs <= NEW_BADGE_WINDOW_MS,
             url: signedUrl,
           });
-          deliveredR2Names.push(rk);
+          totalR2Delivered += 1;
         }
+
         if (r.driveUrl) primaryUrl = r.driveUrl;
         else if (!primaryUrl && Array.isArray(r.extraLinks) && r.extraLinks[0]?.url) primaryUrl = r.extraLinks[0].url;
         if (Array.isArray(r.extraLinks)) totalExtraLinks += r.extraLinks.length;
@@ -3001,9 +3433,10 @@ export default {
       const perkNotesEn = [];
       if (totalExtraLinks > 0) perkNotesEn.push(`+${totalExtraLinks} extra link(s)`);
       if (hasCustomText) perkNotesEn.push("+custom perks");
+      const uniqueSummaryTags = Array.from(new Set(summaryTags));
       const baseSummaryEn =
-        deliveredR2Names.length > 0
-          ? `R2:[${deliveredR2Names.join(", ")}] (${ttlMins}m${bindIp ? ", IP-bound" : ""})${primaryUrl ? " + " + primaryUrl : ""}`
+        uniqueSummaryTags.length > 0
+          ? `R2:[${uniqueSummaryTags.join(", ")}, ${totalR2Delivered} file(s)] (${ttlMins}m${bindIp ? ", IP-bound" : ""})${primaryUrl ? " + " + primaryUrl : ""}`
           : primaryUrl || "[Custom Perks Only]";
       const deliveredSummaryEn = baseSummaryEn + (perkNotesEn.length > 0 ? ` (${perkNotesEn.join(", ")})` : "");
 

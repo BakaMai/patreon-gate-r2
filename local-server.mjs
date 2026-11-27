@@ -117,17 +117,21 @@ export class LocalFileR2 {
       : Readable.toWeb(fs.createReadStream(fp, { start, end }));
     return { ...meta, body: stream };
   }
-  async delete(key) {
+  async delete(keyOrKeys) {
+    const keys = Array.isArray(keyOrKeys) ? keyOrKeys : [keyOrKeys];
     const meta = this._readMeta();
-    delete meta[key];
+    for (const key of keys) {
+      delete meta[key];
+      const fp = this._filePath(key);
+      if (fs.existsSync(fp)) fs.unlinkSync(fp);
+    }
     this._writeMeta(meta);
-    const fp = this._filePath(key);
-    if (fs.existsSync(fp)) fs.unlinkSync(fp);
   }
-  async list() {
+  async list(options = {}) {
     const meta = this._readMeta();
+    const prefix = options?.prefix ? String(options.prefix) : "";
     const objects = Object.values(meta)
-      .filter((m) => fs.existsSync(this._filePath(m.key)))
+      .filter((m) => (!prefix || m.key.startsWith(prefix)) && fs.existsSync(this._filePath(m.key)))
       .map((m) => ({ ...m, uploaded: new Date(m.uploaded) }));
     return { objects, truncated: false };
   }
