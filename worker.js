@@ -446,8 +446,11 @@ const ADMIN_I18N = {
     sec_r2_sub: "",
     r2_used_label: "Used",
     r2_free_label: "Available (10 GB)",
+    r2_overage_fee_label: "Est. Overage ($0.015/GB-mo)",
     r2_count_label: "Total Files",
     r2_est_label: "Est. Remaining (~80MB)",
+    r2_overage_unl_label: "Pay-as-you-go ($0.15 / +10GB)",
+    lbl_allow_r2_overage: "Allow >10 GB Paid Overage ($0.015/GB-mo)",
     r2_tab_all: "🗂️ All",
     r2_tab_root: "📂 Root",
     r2_btn_new_folder: "＋ New Folder",
@@ -579,8 +582,11 @@ const ADMIN_I18N = {
     sec_r2_sub: "",
     r2_used_label: "已用空间",
     r2_free_label: "剩余免费空间 (共 10 GB)",
+    r2_overage_fee_label: "超额预估月费 ($0.015/GB)",
     r2_count_label: "文件总数",
     r2_est_label: "预计还可存 (按80MB)",
+    r2_overage_unl_label: "弹性扩容已开启 ($0.15/10GB)",
+    lbl_allow_r2_overage: "允许超 10GB 付费扩容 ($0.015/GB·月)",
     r2_tab_all: "🗂️ 全部文件",
     r2_tab_root: "📂 根目录",
     r2_btn_new_folder: "＋ 新建文件夹",
@@ -712,8 +718,11 @@ const ADMIN_I18N = {
     sec_r2_sub: "",
     r2_used_label: "已用空間",
     r2_free_label: "剩餘免費空間 (共 10 GB)",
+    r2_overage_fee_label: "超額預估月費 ($0.015/GB)",
     r2_count_label: "檔案總數",
     r2_est_label: "預計還可存 (依80MB)",
+    r2_overage_unl_label: "彈性擴容已開啟 ($0.15/10GB)",
+    lbl_allow_r2_overage: "允許超 10GB 付費擴容 ($0.015/GB·月)",
     r2_tab_all: "🗂️ 全部檔案",
     r2_tab_root: "📂 根目錄",
     r2_btn_new_folder: "＋ 新增資料夾",
@@ -845,8 +854,11 @@ const ADMIN_I18N = {
     sec_r2_sub: "",
     r2_used_label: "使用容量",
     r2_free_label: "無料残り容量 (10 GB)",
+    r2_overage_fee_label: "超過分の月額目安 ($0.015/GB)",
     r2_count_label: "ファイル数",
     r2_est_label: "残り目安 (~80MB換算)",
+    r2_overage_unl_label: "従量拡張オン ($0.15/10GB)",
+    lbl_allow_r2_overage: "10GB 超過の従量課金を許可 ($0.015/GB・月)",
     r2_tab_all: "🗂️ すべて",
     r2_tab_root: "📂 ルート",
     r2_btn_new_folder: "＋ フォルダ作成",
@@ -978,8 +990,11 @@ const ADMIN_I18N = {
     sec_r2_sub: "",
     r2_used_label: "사용 용량",
     r2_free_label: "무료 남은 용량 (10 GB)",
+    r2_overage_fee_label: "초과 예상 월요금 ($0.015/GB)",
     r2_count_label: "전체 파일",
     r2_est_label: "추가 가능 (~80MB 기준)",
+    r2_overage_unl_label: "탄력 확장 켜짐 ($0.15/10GB)",
+    lbl_allow_r2_overage: "10GB 초과 유료 확장 허용 ($0.015/GB·월)",
     r2_tab_all: "🗂️ 전체",
     r2_tab_root: "📂 루트",
     r2_btn_new_folder: "＋ 새 폴더",
@@ -1485,6 +1500,7 @@ async function loadGateConfig(env) {
       .filter(Boolean),
     allowFreeTrial: String(env.ALLOW_FREE_TRIAL) === "true",
     r2Folders: [],
+    allowR2Overage: false,
     dlTtlMinutes: DEFAULT_DL_TTL_MINUTES,
     dailyModLimit: DEFAULT_DAILY_MOD_LIMIT,
     bindDlToIp: true,
@@ -2496,7 +2512,13 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
           <h2 id="secR2Title"></h2>
           <div class="sub" id="secR2Sub"></div>
         </div>
-        <button type="button" class="btn ghost" id="btnRefreshR2" onclick="refreshR2List()"></button>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <label style="display:inline-flex;align-items:center;gap:7px;margin:0;padding:7px 12px;border-radius:9px;background:#0f172a;border:1px solid #334155;color:#fde68a;font-size:12.5px;font-weight:700;cursor:pointer">
+            <input type="checkbox" id="allowR2OverageCheckbox" style="width:15px;height:15px;cursor:pointer" onchange="onToggleR2Overage(this.checked)">
+            <span id="lblAllowR2Overage"></span>
+          </label>
+          <button type="button" class="btn ghost" id="btnRefreshR2" onclick="refreshR2List()"></button>
+        </div>
       </div>
 
       <div class="stats-grid" id="r2QuotaStats"></div>
@@ -2700,6 +2722,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       document.getElementById("btnLogoutTop").textContent = t.btn_logout;
       document.getElementById("secR2Title").textContent = t.sec_r2_title;
       setSub("secR2Sub", t.sec_r2_sub);
+      document.getElementById("lblAllowR2Overage").textContent = t.lbl_allow_r2_overage;
       document.getElementById("btnRefreshR2").textContent = t.r2_btn_refresh;
       document.getElementById("r2DropTitle").textContent = t.r2_drop_title;
       document.getElementById("r2DropSub").textContent = t.r2_drop_sub;
@@ -2878,9 +2901,12 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       const t = T();
       const quota = r2State.quotaBytes || 10000000000;
       const used = r2State.usedBytes || 0;
+      const overageOn = Boolean(cfg.allowR2Overage);
       const rem = Math.max(0, quota - used);
       const pct = Math.min(100, (used / quota) * 100);
       const estModsLeft = Math.floor(rem / (80 * 1000 * 1000));
+      const overBytes = Math.max(0, used - quota);
+      const estMonthlyUsd = overBytes > 0 ? (Math.ceil(overBytes / 1000000000) * 0.015).toFixed(2) : "0.00";
       const allFiles = r2State.files || [];
       const folders = getAllKnownFolders();
 
@@ -2888,28 +2914,42 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
         activeR2Folder = "__ALL__";
       }
 
+      const card2Html = overageOn && overBytes > 0
+        ? \`<div class="stat-card">
+            <div class="stat-num" style="color:#fbbf24">~$\${estMonthlyUsd}<span style="font-size:13px;color:#94a3b8;font-weight:500">/mo</span></div>
+            <div class="stat-lbl">\${esc(t.r2_overage_fee_label)}</div>
+          </div>\`
+        : \`<div class="stat-card">
+            <div class="stat-num \${!overageOn && pct >= 90 ? 'alert' : !overageOn && pct >= 75 ? 'warn' : ''}" style="\${overageOn || pct < 75 ? 'color:#4ade80' : ''}">\${fmtBytes(rem)}</div>
+            <div class="stat-lbl">\${esc(t.r2_free_label)}</div>
+          </div>\`;
+
+      const card4Html = overageOn
+        ? \`<div class="stat-card">
+            <div class="stat-num" style="color:#38bdf8">∞</div>
+            <div class="stat-lbl">\${esc(t.r2_overage_unl_label)}</div>
+          </div>\`
+        : \`<div class="stat-card">
+            <div class="stat-num" style="color:#38bdf8">~\${estModsLeft}</div>
+            <div class="stat-lbl">\${esc(t.r2_est_label)}</div>
+          </div>\`;
+
       document.getElementById("r2QuotaStats").innerHTML = \`
         <div class="stat-card">
-          <div class="stat-num">\${fmtBytes(used)} <span style="font-size:13px;color:#94a3b8;font-weight:500">(\${pct.toFixed(1)}%)</span></div>
+          <div class="stat-num">\${fmtBytes(used)} <span style="font-size:13px;color:#94a3b8;font-weight:500">(\${overBytes > 0 ? '+' + fmtBytes(overBytes) : pct.toFixed(1) + '%'})</span></div>
           <div class="stat-lbl">\${esc(t.r2_used_label)}</div>
         </div>
-        <div class="stat-card">
-          <div class="stat-num \${pct >= 90 ? 'alert' : pct >= 75 ? 'warn' : ''}" style="\${pct < 75 ? 'color:#4ade80' : ''}">\${fmtBytes(rem)}</div>
-          <div class="stat-lbl">\${esc(t.r2_free_label)}</div>
-        </div>
+        \${card2Html}
         <div class="stat-card">
           <div class="stat-num">\${allFiles.length}</div>
           <div class="stat-lbl">\${esc(t.r2_count_label)}</div>
         </div>
-        <div class="stat-card">
-          <div class="stat-num" style="color:#38bdf8">~\${estModsLeft}</div>
-          <div class="stat-lbl">\${esc(t.r2_est_label)}</div>
-        </div>
+        \${card4Html}
       \`;
 
       const bar = document.getElementById("r2QuotaBar");
       bar.style.width = pct.toFixed(2) + "%";
-      bar.classList.toggle("warn", pct >= 80);
+      bar.classList.toggle("warn", !overageOn && pct >= 80);
 
       const rootCnt = allFiles.filter(f => !f.folder).length;
       const folderBtnsHtml = [
@@ -3025,10 +3065,10 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
       document.getElementById("r2FileInput").value = "";
 
       const totalBatchBytes = queue.reduce((acc, f) => acc + (f.size || 0), 0);
-      if ((r2State.usedBytes || 0) + totalBatchBytes > 9850000000) {
+      if (!cfg.allowR2Overage && (r2State.usedBytes || 0) + totalBatchBytes > 9850000000) {
         alert(String(curLang || "").startsWith("zh")
-          ? "⛔ 免费额度保护拉闸 (9.85 GB Kill Switch)：本次上传后网盘将接近 10.00 GB 免费上限，系统已自动拦截以确保 0 账单！请先删除部分旧版 MOD 再上传。"
-          : "⛔ Free-Tier Kill Switch (9.85 GB): Uploading these files would approach the 10.00 GB Cloudflare R2 free limit. Upload blocked to guarantee $0 billing — please delete older MODs first.");
+          ? "⛔ 免费额度保护拉闸 (9.85 GB)：本次上传将接近 10.00 GB 免费上限，已自动拦截以防产生账单！\\n\\n💡 如需继续扩容（每多存 10GB 仅 $0.15/月），请直接勾选右上角「允许超 10GB 付费扩容」开关；或删除部分旧版 MOD。"
+          : "⛔ Free-Tier Kill Switch (9.85 GB): Uploading these files would approach the 10.00 GB free limit.\\n\\n💡 Check 'Allow >10 GB Paid Overage ($0.015/GB-mo)' at the top-right of R2 Storage to unlock unlimited capacity, or delete older MODs.");
         return;
       }
 
@@ -3427,10 +3467,17 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
         });
         cfg.items[key].tiers = tiers;
       });
+      cfg.allowR2Overage = document.getElementById("allowR2OverageCheckbox").checked;
       cfg.allowFreeTrial = document.getElementById("allowTrialCheckbox").checked;
       cfg.dailyModLimit = Math.min(500, Math.max(0, Number(document.getElementById("dailyLimitInput").value || 0)));
       cfg.dlTtlMinutes = Math.min(1440, Math.max(3, Number(document.getElementById("dlTtlInput").value || 15)));
       cfg.bindDlToIp = document.getElementById("bindIpCheckbox").checked;
+    }
+
+    async function onToggleR2Overage(checked) {
+      cfg.allowR2Overage = Boolean(checked);
+      renderR2Section();
+      await saveAll();
     }
 
     function addExtraLink(itemKey, tierId) {
@@ -3508,6 +3555,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
           items: cfg.items,
           blockedUserIds: cfg.blockedUserIds || [],
           blockedProfiles: cfg.blockedProfiles || {},
+          allowR2Overage: Boolean(cfg.allowR2Overage),
           allowFreeTrial: cfg.allowFreeTrial,
           dailyModLimit: cfg.dailyModLimit,
           dlTtlMinutes: cfg.dlTtlMinutes,
@@ -3907,6 +3955,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
         </div>\`;
     }
 
+    document.getElementById("allowR2OverageCheckbox").checked = Boolean(cfg.allowR2Overage);
     document.getElementById("allowTrialCheckbox").checked = Boolean(cfg.allowFreeTrial);
     document.getElementById("dailyLimitInput").value = Number(cfg.dailyModLimit ?? 20);
     document.getElementById("dlTtlInput").value = Number(cfg.dlTtlMinutes || 15);
@@ -4328,9 +4377,9 @@ export default {
         const incomingBytes = Math.max(0, Number(url.searchParams.get("size") || request.headers.get("content-length") || 0));
         const curQuota = await listR2ModsAndQuota(env, preConfig?.r2Folders || []);
         const existingObj = (curQuota.files || []).find((f) => f.key === key);
-        if ((curQuota.usedBytes || 0) - (existingObj?.size || 0) + incomingBytes > R2_SAFE_UPLOAD_CAP_BYTES) {
+        if (!preConfig?.allowR2Overage && (curQuota.usedBytes || 0) - (existingObj?.size || 0) + incomingBytes > R2_SAFE_UPLOAD_CAP_BYTES) {
           return Response.json(
-            { ok: false, error: "R2 Free-Tier Kill Switch: upload would exceed 9.85 GB safe ceiling (10.00 GB free limit). Delete older MODs first." },
+            { ok: false, error: "R2 Free-Tier Kill Switch (9.85 GB): Enable 'Allow >10 GB Paid Overage' in R2 Storage or delete older MODs first." },
             { status: 403 },
           );
         }
@@ -4345,9 +4394,9 @@ export default {
         const incomingBytes = Math.max(0, Number(body?.size || 0));
         const curQuota = await listR2ModsAndQuota(env, preConfig?.r2Folders || []);
         const existingObj = (curQuota.files || []).find((f) => f.key === key);
-        if ((curQuota.usedBytes || 0) - (existingObj?.size || 0) + incomingBytes > R2_SAFE_UPLOAD_CAP_BYTES) {
+        if (!preConfig?.allowR2Overage && (curQuota.usedBytes || 0) - (existingObj?.size || 0) + incomingBytes > R2_SAFE_UPLOAD_CAP_BYTES) {
           return Response.json(
-            { ok: false, error: "R2 Free-Tier Kill Switch: upload would exceed 9.85 GB safe ceiling (10.00 GB free limit). Delete older MODs first." },
+            { ok: false, error: "R2 Free-Tier Kill Switch (9.85 GB): Enable 'Allow >10 GB Paid Overage' in R2 Storage or delete older MODs first." },
             { status: 403 },
           );
         }
@@ -4495,6 +4544,7 @@ export default {
           if (activeBanSet.has(u)) prunedProfiles[u] = cleanProfiles[u];
         }
         cfg.blockedProfiles = prunedProfiles;
+        cfg.allowR2Overage = Boolean(body.allowR2Overage);
         cfg.allowFreeTrial = Boolean(body.allowFreeTrial);
         cfg.dailyModLimit = Math.min(500, Math.max(0, Number(body.dailyModLimit ?? DEFAULT_DAILY_MOD_LIMIT)));
         cfg.dlTtlMinutes = Math.min(1440, Math.max(3, Number(body.dlTtlMinutes || DEFAULT_DL_TTL_MINUTES)));
