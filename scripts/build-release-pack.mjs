@@ -98,6 +98,11 @@ const img03 = imgDataUri("03-cf-token-form.png");
 const img04 = imgDataUri("04-cf-token-summary.png");
 const img05 = imgDataUri("05-cf-token-copy.png");
 const img06 = imgDataUri("06-patreon-create-client.jpg");
+const img07 = imgDataUri("07-patreon-keys-4-5.jpg");
+const img08 = imgDataUri("08-admin-sync-tiers.png");
+const img09 = imgDataUri("09-admin-create-folders.png");
+const img10 = imgDataUri("10-admin-bind-folders.png");
+const img11 = imgDataUri("11-admin-security-ip-ban.png");
 
 const tutorialHtml = `<!doctype html>
 <html lang="zh-CN">
@@ -211,9 +216,9 @@ const tutorialHtml = `<!doctype html>
 </head>
 <body>
   <div class="hero">
-    <div class="hero-badge">🔒 内部受邀作者专属 Beta 整合包 · 请勿外传安装包</div>
+    <div class="hero-badge">🗄️ Patreon Gate R2 标准版 · 全离线 11 图保姆级教程</div>
     <h1>Patreon Gate R2 — 零代码看图照抄 3 分钟开通教程</h1>
-    <p>完全不需要懂服务器或敲命令！跟着下面 6 张实拍截图点鼠标，3 分钟即可拥有「10GB 免费不限速云盘 + 15分钟绑 IP 自毁直链门禁」。<strong>（点击任意截图可全屏放大查看细节）</strong></p>
+    <p>完全不需要懂服务器或敲命令！跟着下面 11 张实拍截图点鼠标，3 分钟即可拥有「10GB 免费不限速云盘 + 15分钟绑 IP 自毁直链门禁」。<strong>（点击任意截图可全屏放大查看细节）</strong></p>
   </div>
 
   <div class="nav-pills">
@@ -222,8 +227,9 @@ const tutorialHtml = `<!doctype html>
     <a href="#step2">② 一键生成 CF 令牌</a>
     <a href="#step3">③ 领 Patreon 两把钥匙</a>
     <a href="#step4">④ 一键自动上线</a>
-    <a href="#step5">⑤ 日常传包发帖</a>
-    <a href="#step6">⑥ 日后 1 秒升级</a>
+    <a href="#step5">⑤ 后台配置四步曲</a>
+    <a href="#step6">⑥ IP绑定 & 黑名单解封</a>
+    <a href="#step7">⑦ 日后 1 秒升级</a>
   </div>
 
   <div class="wrap">
@@ -290,7 +296,10 @@ const tutorialHtml = `<!doctype html>
         <div class="shot-cap">📸 截图 2-C：点右侧复制小图标复制 cfut_ 开头的令牌 ➔ 粘贴进配置器【第 1 栏】！</div>
         <img class="shot-img" src="${img05}" alt="复制 API 令牌" onclick="openZoom(this.src)">
         <div class="gold-box" style="margin-bottom:0">
-          ⚠️ <strong>注意：</strong>这串 <code>cfut_...</code> 令牌只在创建成功这一页显示一次！点右边的小方块复制按钮后，立刻粘贴到配置器窗口的 <strong>1. Cloudflare API Token</strong> 输入框里。
+          ⚠️ <strong>做完这一步顺手多点 1 下，后面巨省事：</strong><br>
+          1. 点右边的小方块复制 <code>cfut_...</code> 令牌，粘贴进配置器窗口的 <strong>【第 1 栏 Cloudflare API Token】</strong>；<br>
+          2. 在配置器 <strong>【第 2 栏】</strong> 给门禁起个英文短名（比如 <code>myname-dl</code>），然后直接点配置器右下方的蓝色按钮 <strong>【🔗 预生成/复制回调网址】</strong>！<br>
+          👉 程序会当场帮您算出您专属的 Cloudflare 真回调网址（后缀是 <code>.workers.dev/auth/callback</code>）并自动复制进剪贴板，下一步去 Patreon 直接 Ctrl+V 粘贴就一步到位了！
         </div>
       </div>
     </div>
@@ -307,30 +316,36 @@ const tutorialHtml = `<!doctype html>
       </div>
 
       <div class="tip-box">
-        📝 <strong>弹出的新建表单怎么填？（可直接点下方蓝色标签一键复制）：</strong>
+        📝 <strong>弹出的新建表单怎么填？</strong>
         <ul class="clean" style="margin-bottom:0">
-          <li><strong>App Name（应用名称）</strong>：填会员授权时看到的名字，例如点此复制 <span class="copy-chip" onclick="copyTxt('MOD Account Verification')">📋 MOD Account Verification</span></li>
-          <li><strong>Description / Author / Privacy URL 等必填项</strong>：随便填 <code>1</code> 或填您的 Patreon 主页网址即可。</li>
-          <li><strong>App Category（分类）</strong>：随便点选一项即可。</li>
-          <li><strong>Redirect URIs（重定向回调网址 —— 先填临时占位，第 4 步再换真网址！）</strong>：先点此复制 <span class="copy-chip" onclick="copyTxt('https://example.com')">📋 https://example.com</span> 粘贴进去并回车保存！</li>
+          <li><strong>App Name（应用名称）</strong>：会员验证时看到的名字，可点此复制 <span class="copy-chip" onclick="copyTxt('MOD Account Verification')">📋 MOD Account Verification</span></li>
+          <li><strong>Description / Author / Privacy Policy URL 等必填框</strong>：普通文字框随便填 <code>1</code>；带网址要求的框填您自己的 Patreon 主页网址（如 <code>https://www.patreon.com/你的名字</code>）即可。</li>
+          <li><strong>App Category（应用分类）</strong>：下拉随便选一项即可。</li>
+          <li>
+            <strong>Redirect URIs（重定向回调网址 —— 重点！绝不能乱填！）</strong>：<br>
+            直接按 <code>Ctrl + V</code> 粘贴上一步在配置器里点 <strong>【🔗 预生成/复制回调网址】</strong> 算出来的那串真网址，<strong>粘进去后记得按一下键盘回车（或点 Add）让它变成标签</strong>！<br>
+            <div style="margin-top:8px;padding:10px 14px;background:#0f172a;border:1px dashed #fbbf24;border-radius:8px;color:#fde68a;font-size:13.5px">
+              👀 <strong>长什么样才是对的？（看懂格式，切勿照抄下面这串案例！）</strong><br>
+              默认免费 Cloudflare 域名的后缀一定是 <strong><code>.workers.dev</code></strong>，再加上尾巴 <strong><code>/auth/callback</code></strong>，正确格式长这样：<br>
+              <code style="color:#38bdf8;font-size:14px">https://你的门禁英文名.你的CF子域.workers.dev/auth/callback</code><br>
+              <span style="color:#94a3b8">（真实案例参考：<code>https://patreon-gate-dl.patreon-gate-dl-9049.workers.dev/auth/callback</code> ；如果您在第 3 栏绑了自己的域名，则是 <code>https://dl.你的域名.com/auth/callback</code>）</span>
+            </div>
+          </li>
         </ul>
       </div>
 
-      <div class="mock-patreon">
-        <div style="font-weight:800;color:#fde68a;font-size:15.5px;margin-bottom:8px">
-          🔍 创建好后，在列表里点右侧小箭头【 ⌄ 】展开钥匙 —— 请严格按下图位置复制前两行：
+      <div class="shot-item" style="margin-top:16px;border-color:#ef4444">
+        <div class="shot-cap" style="color:#fca5a5;font-size:15.5px">
+          🚨 截图 3-B（全场最容易填错的地方！）：展开客户端小箭头【 ⌄ 】后，严格按红字 4 和 5 复制！
         </div>
-        <div class="mock-row good">
-          <div><span class="tag ok">✅ 第 1 行必拷</span> &nbsp;<strong>Client ID</strong>：<code>a_Ivqqr4G6YIJyEjO25ny_XtWd...</code></div>
-          <div style="color:#86efac;font-weight:800">➔ 复制粘贴到配置器【第 4 栏】</div>
-        </div>
-        <div class="mock-row good">
-          <div><span class="tag ok">✅ 第 2 行必拷</span> &nbsp;<strong>Client Secret</strong>：<code>••••••••••••••••••••••••••</code></div>
-          <div style="color:#86efac;font-weight:800">➔ 复制粘贴到配置器【第 5 栏】</div>
-        </div>
-        <div class="mock-row bad">
-          <div><span class="tag no">🚫 严禁触碰！</span> &nbsp;<del style="color:#fca5a5"><strong>Creator's Access Token</strong>（底下第 3、4 行）</del></div>
-          <div style="color:#fca5a5;font-weight:800">❌ 千万别复制这一行！粘错会导致全员无法登录！</div>
+        <img class="shot-img" src="${img07}" alt="Patreon 第4栏与第5栏对应位置" onclick="openZoom(this.src)">
+        <div class="warn-box" style="margin-bottom:0;margin-top:12px">
+          ⚠️ <strong>为什么 90% 的人第一次都会粘错？（必看！）</strong><br>
+          因为 Patreon 中文网页上，<strong>【客户端 ID】右边居然没有做“复制小图标”</strong>！导致大家顺手去点底下第 1 个带复制图标的灰框，结果把【客户端密钥】填进了第 4 栏、把【创作者访问令牌】填进了第 5 栏！<br><br>
+          ✅ <strong>看上图红字对号入座：</strong><br>
+          • <strong>配置器【第 4 栏】填 <code>客户端 ID</code>（红字 4）</strong>：它是<strong>没有灰色框、也没有复制按钮的那行白字</strong>！请直接用鼠标左键把这串字母数字拖蓝选中，按 <code>Ctrl + C</code> 复制粘贴进第 4 栏！<br>
+          • <strong>配置器【第 5 栏】填 <code>客户端密钥</code>（红字 5）</strong>：点<strong>第 1 个灰色圆点密码框</strong>最右边的复制小图标 📋，粘贴进第 5 栏！<br>
+          • <strong>底下打大红叉 ❌ 的两行（<code>创作者访问令牌</code> / <code>创作者更新令牌</code>）</strong>：<strong>完全不用，绝对不要点！</strong>
         </div>
       </div>
     </div>
@@ -338,44 +353,87 @@ const tutorialHtml = `<!doctype html>
     <div id="step4" class="step-card">
       <div class="step-head">
         <div class="step-num green">4</div>
-        <h2 class="step-title">一键自动上线 + 把真回调网址粘回 Patreon（最后一步！）</h2>
+        <h2 class="step-title">一键自动上线 + 核对 Patreon 回调网址（最后一步！）</h2>
       </div>
       <ul class="clean">
-        <li><strong>配置器【第 2 栏 门禁英文名】</strong>：起个英文短名字（如 <code>yourname-mod-dl</code>）。</li>
+        <li><strong>配置器【第 2 栏 门禁英文名】</strong>：确认与刚才一致（如 <code>yourname-mod-dl</code>）。</li>
         <li><strong>配置器【第 3 栏 自定义二级域名】</strong>：若无已托管在 Cloudflare 的域名可直接留空，系统会自动分配免费高速的 <code>workers.dev</code> 网址。</li>
         <li><strong>配置器【第 6 栏 创作者邮箱】</strong>：填<strong>您自己登录 Patreon 的邮箱</strong>（首次登录后台自动锁死最高权限）。</li>
-        <li>点击绿色大按钮 <strong>【⚡ 开始一键全自动创建存储并上线】</strong>，等待约 5 秒弹出「部署成功」！</li>
+        <li>点击绿色大按钮 <strong>【⚡ 首次全新安装：创建存储并上线】</strong>，等待约 5 秒弹出「部署成功」！</li>
       </ul>
       <div class="warn-box">
-        🚨 <strong>上线弹窗出来后，必做最后这 10 秒动作：</strong><br>
-        1. 程序已经自动把您的专属回调网址（形如 <code>https://xxx.xxx.workers.dev/auth/callback</code>）复制到了剪贴板；<br>
-        2. 回到刚才 <strong>截图 3-A</strong> 的 Patreon 页面，点客户端右侧的 <strong>小铅笔图标 ✏️（Edit）</strong>；<br>
-        3. 把刚才占位的 <code>https://example.com</code> 删掉，<strong>粘贴成这串真回调网址并点击保存</strong>！<br>
-        4. 然后就可以在弹窗点「是」直接进您的 <code>/admin</code> 管理后台啦！
+        🚨 <strong>上线弹窗出来后，最后核对一眼 Patreon 的 Redirect URIs：</strong><br>
+        • 如果您刚才在第 2 步已经点过【🔗 预生成/复制回调网址】把 <code>https://xxx.xxx.workers.dev/auth/callback</code> 填进 Patreon 了，<strong>那您现在已经 100% 大功告成，直接在弹窗点「是」进后台即可！</strong><br>
+        • 如果您刚才还没填这串真回调网址，程序已经自动把它复制进剪贴板了：回到 Patreon 客户端点右侧铅笔 ✏️，把这串 <code>.workers.dev/auth/callback</code> 网址粘贴进 <strong>Redirect URIs</strong> 保存即可！
       </div>
     </div>
 
     <div id="step5" class="step-card">
       <div class="step-head">
         <div class="step-num purple">5</div>
-        <h2 class="step-title">日常发新 MOD（一劳永逸文件夹自动同步法）</h2>
+        <h2 class="step-title">进入后台后的「首次配置标准 4 步曲」（只配一次，以后发新包直接拖！）</h2>
       </div>
+      <p>登录您的 <code>/admin</code> 管理后台后，请严格按照下面 <strong>1 同步 ➔ 2 建夹 ➔ 3 挂载保存 ➔ 4 传包</strong> 的顺序操作：</p>
+
+      <div class="shot-item" style="margin-bottom:16px">
+        <div class="shot-cap">📸 后台第 1 步：先点右上角【🔄 同步档位】拉取您的 Patreon 订阅档位</div>
+        <img class="shot-img" src="${img08}" alt="同步档位" onclick="openZoom(this.src)">
+        <div style="font-size:13.5px;color:#cbd5e1;margin-top:8px">
+          进后台第一件事先点红线处的 <strong>「🔄 同步档位」</strong>，系统会自动把您在 Patreon 创建的所有赞助档位名称和金额同步过来。
+        </div>
+      </div>
+
+      <div class="shot-item" style="margin-bottom:16px">
+        <div class="shot-cap">📸 后台第 2 步：有几个档位就点【＋ 新建文件夹】创建几个文件夹</div>
+        <img class="shot-img" src="${img09}" alt="新建档位文件夹" onclick="openZoom(this.src)">
+        <div style="font-size:13.5px;color:#cbd5e1;margin-top:8px">
+          在「🗄️ Cloudflare R2 网盘」点击箭头处的蓝色 <strong>「＋ 新建文件夹」</strong>：比如您有基础档和高级档两个档位，就分别建 <code>BASIC</code> 和 <code>HIGH</code> 两个文件夹。<br>
+          <span style="color:#fde68a">💡 顺便看右上角开关：前 10GB 永久免费；如果您以后作品太多超了 10GB，勾上<strong>「允许超 10GB 付费扩容」</strong>即可继续传（每多买 10GB 一个月才 $0.15 美元 ≈ 1块钱人民币）！</span>
+        </div>
+      </div>
+
+      <div class="shot-item" style="margin-bottom:16px">
+        <div class="shot-cap">📸 后台第 3 步：把文件夹挂载到每个档位上 ➔ 最后必点【💾 保存设置】！</div>
+        <img class="shot-img" src="${img10}" alt="挂载文件夹到档位" onclick="openZoom(this.src)">
+        <div style="font-size:13.5px;color:#cbd5e1;margin-top:8px">
+          往下拉到「📦 档位与发放管理」，勾选启用档位，在下拉框里把文件夹挂载上去（<strong>高阶省心技巧</strong>：如上图，5 刀基础档只挂 <code>📁 BASIC/</code>，而 10 刀高级档同时挂上 <code>📁 BASIC/</code> + <code>📁 HIGH/</code>，这样高档位会员自动解锁全部作品，您不用把同一个包传两遍！）。<br>
+          <strong style="color:#4ade80">⚠️ 挂好之后，一定记得点页面右上角的绿色【💾 保存设置】按钮让绑定生效！</strong>
+        </div>
+      </div>
+
       <div class="tip-box" style="margin-bottom:0">
-        📦 <strong>平时怎么传包 & 在 Patreon 发帖？</strong>
+        📤 <strong>后台第 4 步：往文件夹里拖入 MOD 压缩包 & 日常 Patreon 发帖！</strong>
         <ul class="clean" style="margin-bottom:0">
-          <li>进 <code>/admin</code> 后台 ➔ 点右上角 <strong>「🔄 同步档位」</strong> 自动拉取您的 Patreon 订阅档位。</li>
-          <li>在「🗄️ Cloudflare R2 网盘」点 <strong>「＋ 新建文件夹」</strong>（例如建 <code>BASIC</code>、<code>VIP</code>），选中文件夹后直接把压缩包拖进虚线框上传（免设解压密码）。</li>
-          <li>往下拉到「📦 档位与发放管理」，给对应档位下拉选择 <strong>【📁 BASIC/】</strong>，再点右上角绿色 <strong>「💾 保存设置」</strong>。<br>
-            ✨ <strong>一劳永逸：</strong>绑好文件夹后，以后发新作品只要往对应文件夹里一拖，会员点老网址就能自动看到新包并带 NEW 角标！
-          </li>
-          <li><strong>Patreon 发帖怎么挂链接？</strong> 只需把后台展示的发放链接贴在 Patreon 帖子里即可！非会员、$0 免费关注者、退单党一律自动拒之门外；在「🛡️ 安全与黑名单」拉黑账号时，对方手里未过期的下载直链也会瞬间 403 作废。</li>
+          <li>回到上方网盘，<strong>先点击选中您要传的文件夹标签（例如点亮黄色的 <code>📁 BASIC</code>）</strong>，确认虚线框里显示 <code>📂 上传位置：📁 BASIC/</code>，然后直接把本地打包好的压缩包（<code>.zip / .7z / .rar</code>）拖进去批量上传即可！（无需设解压密码）。</li>
+          <li>✨ <strong>以后发新作品有多轻松？</strong> 前面 3 步一辈子只用配这一次！以后出新 MOD，打开后台点进对应文件夹往虚线框里一拖，会员那边就自动同步解锁并带 <code>NEW</code> 角标，连保存都不用再点！</li>
+          <li>🔗 <strong>Patreon 发帖挂什么链接？</strong> 在「📦 档位与发放管理」顶部点 <strong>「复制链接」</strong>（就是您的门禁首页网址），直接贴进 Patreon 帖子里即可！</li>
         </ul>
       </div>
     </div>
 
     <div id="step6" class="step-card">
       <div class="step-head">
-        <div class="step-num green">6</div>
+        <div class="step-num amber">6</div>
+        <h2 class="step-title">安全与黑名单详解（IP 绑定是什么意思？拉黑怎么解除？）</h2>
+      </div>
+
+      <div class="shot-item" style="margin-bottom:0">
+        <div class="shot-cap">📸 安全与黑名单面板：防群发 IP 锁 + 可随时解封的黑名单</div>
+        <img class="shot-img" src="${img11}" alt="安全与黑名单说明" onclick="openZoom(this.src)">
+        <div style="font-size:13.5px;color:#cbd5e1;margin-top:10px;line-height:1.75">
+          • <strong style="color:#4ade80">箭头处「☑️ 下载直链绑定领链人 IP」是什么意思？会员换了 IP 还能下吗？</strong><br>
+          &nbsp;&nbsp;👉 <strong>换 IP 100% 能下！它绝不是把会员账号锁死在某个 IP 上！</strong>它锁的只是“当次点开网页生成的 15 分钟临时下载按钮”——防止内鬼自己验证通过后，把下载按钮的链接复制甩进 QQ 群让全群人一起点（群友 IP 跟他不一样，点开直接弹 403 拦截）。会员本人哪怕明天换了电脑或换了梯子，只要回首页重新点一下验证，就会按新 IP 重新发新直链正常下载！<br>
+          &nbsp;&nbsp;<span style="color:#94a3b8">（小贴士：如果个别国内会员开了“分流梯子”导致验证走代理 IP、浏览器下载走国内直连 IP 出现不匹配提示，您也可以随时把这个勾取消掉点保存。）</span><br><br>
+          • <strong style="color:#fca5a5">🚫「封禁黑名单」拉黑之后是可以随时解除的！</strong><br>
+          &nbsp;&nbsp;👉 您既可以从左侧下拉框直接选近期会员拉黑，也可以在右侧输入他的 UID 或邮箱点 <code>＋ 拉黑</code>（拉黑瞬间连他手里未过期的下载直链都会立刻作废）。<br>
+          &nbsp;&nbsp;👉 <strong>怎么解除拉黑？</strong> 只要有人被拉黑，列表里每一行最右边都会出现独立的 <strong><code>🔓 解封</code></strong> 按钮；如果封了很多人，还可以<strong>按住鼠标左键上下拖动一次框选多行（或点全选），再点右上角蓝色 <code>🔓 批量解封</code></strong>，随时可封可解，完全不用担心手滑误封！
+        </div>
+      </div>
+    </div>
+
+    <div id="step7" class="step-card">
+      <div class="step-head">
+        <div class="step-num green">7</div>
         <h2 class="step-title">日后收到新版本压缩包怎么更新？（3 秒一键无损升级！）</h2>
       </div>
       <div class="tip-box" style="margin-bottom:0">

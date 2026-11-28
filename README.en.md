@@ -2,40 +2,46 @@
 
 **Zero-Database Patreon OAuth 2.0 Gate + Built-in Free 10GB Cloudflare R2 MOD Hosting & Self-Destructing IP-Bound Links**
 
-[🇨🇳 简体中文说明](./README.md) | [🇺🇸 English Guide](./README.en.md)
+[🇨🇳 简体中文图文保姆级教程 (11 Screenshots)](./README.md) | [🇺🇸 English Guide](./README.en.md)
 
 ---
 
 ## ✨ Key Highlights
 
-- **💰 10.00 GB Free R2 Storage + \$0 Global Bandwidth + 9.85 GB Hard Kill Switch**: Store ~80–150 MOD archives (`30–150 MB` each) with full-speed global downloads and zero egress fees. Built-in client & server `9.85 GB` hard ceiling guarantees **\$0.00** monthly bills (you can verify Cloudflare R2 with your own PayPal — no credit card required).
-- **📁 One-Time Folder Binding & 15 MB Chunked Multipart Upload**: Create R2 folders (e.g. `BASIC`, `VIP`) and bind a folder to a Patreon tier once — future MODs dropped into that folder unlock automatically with a `NEW` badge. Archives over 15 MB automatically upload in 15 MB resumable chunks.
-- **🔥 Self-Destructing IP-Bound Links + Instant Blocklist Revocation + 24h Anti-Scraping Cap**:
-  - Minimal Patreon OAuth 2.0 scope (`identity + identity[email]` — never reads subscribers' other creator memberships);
-  - Personal HMAC-signed `/dl/*` URLs locked to client IP with `HTTP 206 Range` resume support;
-  - Visual Blocklist Manager (`UID + Name + Email`, dropdown picker, drag-select batch unban) that **revokes active download links immediately**;
-  - Configurable 24-hour distinct-MOD download cap per user (default `20`, Range resumes unaffected).
-- **🎁 Extra Tier Perks + 90-Day English Dispute Proofs + 5 Languages**: Automatic browser `Accept-Language` detection (`en`, `zh-CN`, `zh-TW`, `ja`, `ko` — zero tracking/language cookies) and 90-day English CSV delivery proofs for Patreon Support chargeback disputes.
+- **💰 First 10.00 GB Free Forever + \$0 Global Bandwidth + Optional \$0.015/GB-mo Overage Toggle**: Built-in `9.85 GB` Free-Tier Kill Switch guarantees **\$0.00** monthly bills by default (you can verify R2 using your own PayPal — no credit card required). Need more than 10 GB? Check **`Allow >10 GB Paid Overage ($0.015/GB-mo)`** in the R2 header to unlock unlimited capacity for just **\$0.15 per extra 10 GB/month**!
+- **📁 One-Time Folder Binding & 15 MB Chunked Multipart Upload**: Create R2 folders (e.g. `BASIC`, `HIGH`) and bind them to Patreon tiers once (e.g. Basic tier -> `BASIC/`, Advanced tier -> `BASIC/ + HIGH/`). Future MODs dropped into a folder unlock automatically with a `NEW` badge. Files over 15 MB upload in resumable 15 MB chunks.
+- **🛡️ Minimal-Scope OAuth 2.0 + Reversible Visual Blocklist + 24h Anti-Scraping Cap**:
+  - Requests only `identity + identity[email]` (never reads subscribers' other creator memberships);
+  - Personal HMAC-signed `/dl/*` URLs (15-min expiry, optional IP lock that locks only the temporary link — subscribers who change networks/VPNs simply re-verify on the home page);
+  - Visual Blocklist Manager (`UID + Name + Email`, dropdown picker, single `🔓 Unblock` or mouse drag-select batch unblock) that revokes active download links immediately.
 
 ---
 
-## ⚡ One-Click Auto-Setup & Lossless Upgrades
+## 📸 Quick Visual Walkthrough
 
-### Option A: Windows Zero-Dependency GUI Installer (`OneClick-Setup.bat`) ⭐ Recommended
-1. Click **`Code → Download ZIP`**, extract the folder, and open **[`【先看我】图文保姆级3分钟开通教程.html`](./【先看我】图文保姆级3分钟开通教程.html)** (offline illustrated guide) or double-click **[`OneClick-Setup.bat`](./OneClick-Setup.bat)**.
-2. Use the 3 quick buttons to activate free R2, generate a pre-scoped Cloudflare API token, and copy your Patreon `Client ID` & `Client Secret`.
-3. Click Deploy — `GATE_KV`, `GATE_R2`, and encrypted Secrets are provisioned automatically in 5 seconds!
-4. **1-Click Returning User Upgrade**: Future versions upgrade losslessly in 3 seconds via the **Upgrade** banner (preserving all Secrets, KV config, and R2 files via Windows DPAPI + Cloudflare `{ type: "inherit" }`).
+### 1. One-Click Windows Installer (`OneClick-Setup.bat`)
+1. Click **`Code → Download ZIP`**, extract the folder, and run **`OneClick-Setup.bat`**.
+2. Click **①** to activate free R2 (PayPal supported), **②** to create a pre-scoped Cloudflare API token, paste it into Row 1, and click **`🔗 Pre-generate Callback URL`** to copy your real `https://<your-worker>.<subdomain>.workers.dev/auth/callback` URL!
+3. Click **③** to create an OAuth v2 Client at [Patreon Developer Portal](https://www.patreon.com/portal/registration/register-clients), paste your `.workers.dev/auth/callback` URL into **Redirect URIs**, and copy **Row 4 (`Client ID` — plain text line without copy button)** and **Row 5 (`Client Secret` — first masked box)** (**never** paste `Creator's Access Token`!):
 
-### Option B: Official "Deploy to Cloudflare" Web Button
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/BakaMai/patreon-gate-r2)
+![Patreon Client ID vs Secret](./docs/tutorial-assets/07-patreon-keys-4-5.jpg)
+
+4. Enter your Patreon login email in Row 6 and click Deploy! (Future updates take 1 click via the top **Lossless Upgrade** banner).
+
+### 2. First-Time `/admin` Setup in 4 Steps
+1. **Sync Tiers**: Click **`🔄 Sync Tiers`** at top-right to pull your Patreon tiers.
+2. **Create Folders**: Click **`＋ New Folder`** in R2 Storage (one folder per tier, e.g. `BASIC`, `HIGH`).
+3. **Bind Folders to Tiers & Save**: Attach `BASIC/` to your Basic tier and `BASIC/ + HIGH/` to your High tier, then click **`💾 Save`**.
+4. **Drop MODs into Folders**: Select a folder tab and drag `.zip` / `.7z` / `.rar` archives into the upload box — future uploads into bound folders go live automatically!
+
+![Bind R2 Folders to Tiers](./docs/tutorial-assets/10-admin-bind-folders.png)
 
 ---
 
-## 🌐 Custom Domain (Optional, Zero Code Changes)
+## 🌐 Custom Domain & Deploy Button
 
-1. In Cloudflare Worker **Settings → Domains & Routes**, add your **Custom Domain** (e.g. `dl.yourdomain.com`).
-2. Add `https://dl.yourdomain.com/auth/callback` to **Redirect URIs** in your [Patreon Developer Portal](https://www.patreon.com/portal/registration/register-clients).
+- **Custom Domain**: Add a Custom Domain (e.g. `dl.yourdomain.com`) under Cloudflare Worker **Settings → Domains & Routes**, then add `https://dl.yourdomain.com/auth/callback` to Patreon **Redirect URIs** — zero code or env changes needed.
+- **Web Deploy Alternative**: [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/BakaMai/patreon-gate-r2)
 
 ---
 

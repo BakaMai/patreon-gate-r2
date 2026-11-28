@@ -275,8 +275,8 @@ $initWorkerVal = if ($script:SavedProfile) { $script:SavedProfile.workerName } e
 $tbCfToken = Add-FieldRow -Y 178 -LabelText "1. Cloudflare API Token (点上方按钮 ② 生成后粘贴；本机老用户升级可留空)：" -IsSecret $true
 $tbWorkerName = Add-FieldRow -Y 234 -LabelText "2. 给您的发链门禁起个英文名 (仅限小写字母/数字/横杠，如 my-mod-vip)：" -DefaultVal $initWorkerVal
 $tbCustomDomain = Add-FieldRow -Y 290 -LabelText "3. 绑定自定义二级域名 (选填，没有域名请直接留空用免费 workers.dev)：" -DefaultVal ""
-$tbClientId = Add-FieldRow -Y 346 -LabelText "4. Patreon Client ID (首次安装粘贴 Patreon 第 1 行；升级无需填写)："
-$tbClientSecret = Add-FieldRow -Y 402 -LabelText "5. Patreon Client Secret (粘贴第 2 行 Secret —— [注意]严禁粘贴第 3 行 Access Token！)：" -IsSecret $true
+$tbClientId = Add-FieldRow -Y 346 -LabelText "4. Patreon 客户端 ID (没有复制按钮的那行白字！鼠标拖选复制，切勿点第1个复制框)："
+$tbClientSecret = Add-FieldRow -Y 402 -LabelText "5. Patreon 客户端密钥 (点第 1 个灰框复制图标 —— [严禁]点底下创作者访问令牌！)：" -IsSecret $true
 $tbCreatorEmail = Add-FieldRow -Y 458 -LabelText "6. 您本人登录 Patreon 的邮箱 (首次安装必填，用于自动锁死后台权限)："
 
 $btnDeploy = New-Object System.Windows.Forms.Button
@@ -290,11 +290,12 @@ $btnDeploy.FlatStyle = "Flat"
 $form.Controls.Add($btnDeploy)
 
 $btnCopyCb = New-Object System.Windows.Forms.Button
-$btnCopyCb.Text = "复制回调网址"
-$btnCopyCb.Enabled = $false
+$btnCopyCb.Text = "🔗 预生成/复制回调网址"
+$btnCopyCb.Font = $fontBold
+$btnCopyCb.Enabled = $true
 $btnCopyCb.Location = New-Object System.Drawing.Point(434, 520)
 $btnCopyCb.Size = New-Object System.Drawing.Size(200, 40)
-$btnCopyCb.BackColor = [System.Drawing.Color]::FromArgb(51, 65, 85)
+$btnCopyCb.BackColor = [System.Drawing.Color]::FromArgb(2, 132, 199)
 $btnCopyCb.ForeColor = [System.Drawing.Color]::White
 $btnCopyCb.FlatStyle = "Flat"
 $form.Controls.Add($btnCopyCb)
@@ -341,7 +342,55 @@ function Write-GuiLog([string]$msg) {
 $btnCopyCb.Add_Click({
     if ($script:FinalCallbackUrl) {
         [void](Set-SafeClipboard $script:FinalCallbackUrl)
-        [System.Windows.Forms.MessageBox]::Show("已复制到剪贴板：`n$($script:FinalCallbackUrl)`n`n请粘贴到 Patreon 开发者页面的 Redirect URIs 中！", "复制成功", "OK", "Information") | Out-Null
+        [System.Windows.Forms.MessageBox]::Show("已复制到剪贴板：`n$($script:FinalCallbackUrl)`n`n请粘贴到 Patreon 开发者页面的 Redirect URIs 中并回车保存！", "复制成功", "OK", "Information") | Out-Null
+        return
+    }
+
+    $cfToken = $tbCfToken.Text.Trim()
+    if (-not $cfToken -and $script:SavedProfile) { $cfToken = $script:SavedProfile.cfToken }
+    $workerName = ($tbWorkerName.Text.Trim().ToLower() -replace "[^a-z0-9-]", "").Trim("-")
+    $customDom = ($tbCustomDomain.Text.Trim().ToLower() -replace "^https?://", "").TrimEnd("/")
+
+    if (-not $cfToken -or -not $workerName) {
+        [System.Windows.Forms.MessageBox]::Show("请先填写【第 1 栏 Cloudflare API Token】和【第 2 栏 门禁英文名】，再点此按钮即可提前算出您的真实 .workers.dev 回调网址！", "提示", "OK", "Information") | Out-Null
+        return
+    }
+
+    $btnCopyCb.Enabled = $false
+    try {
+        if ($customDom) {
+            $script:FinalCallbackUrl = "https://$customDom/auth/callback"
+        } else {
+            Write-GuiLog "正在读取您的 Cloudflare 专属 .workers.dev 子域..."
+            $accResp = Invoke-CfApi -Token $cfToken -Method "GET" -PathUri "/accounts"
+            if (-not $accResp.result -or $accResp.result.Count -eq 0) {
+                throw "无法读取 Cloudflare 账号，请检查第 1 栏 API Token 是否粘贴正确！"
+            }
+            $accountId = $accResp.result[0].id
+            $subName = ""
+            try {
+                $subResp = Invoke-CfApi -Token $cfToken -Method "GET" -PathUri "/accounts/$accountId/workers/subdomain"
+                $subName = $subResp.result.subdomain
+            } catch {
+                $autoSub = "$workerName-$(Get-Random -Minimum 1000 -Maximum 9999)"
+                $subCreate = Invoke-CfApi -Token $cfToken -Method "PUT" -PathUri "/accounts/$accountId/workers/subdomain" -JsonBody @{ subdomain = $autoSub }
+                $subName = $subCreate.result.subdomain
+            }
+            $script:FinalCallbackUrl = "https://$workerName.$subName.workers.dev/auth/callback"
+        }
+        [void](Set-SafeClipboard $script:FinalCallbackUrl)
+        Write-GuiLog "√ 已预生成并复制真实回调网址: $($script:FinalCallbackUrl)"
+        [System.Windows.Forms.MessageBox]::Show(
+            "已为您提前算出并复制真实回调网址：`n`n$($script:FinalCallbackUrl)`n`n现在点上方【③ 打开 Patreon 领钥匙】创建客户端时，直接把这串网址粘贴进 Redirect URIs 即可一步到位（部署完都不用再回头改了）！",
+            "真实回调网址已复制",
+            "OK",
+            "Information"
+        ) | Out-Null
+    } catch {
+        Write-GuiLog "X 预生成回调网址失败: $($_.Exception.Message)"
+        [System.Windows.Forms.MessageBox]::Show("预生成回调网址失败：`n$($_.Exception.Message)", "错误", "OK", "Error") | Out-Null
+    } finally {
+        $btnCopyCb.Enabled = $true
     }
 })
 
@@ -465,6 +514,40 @@ $btnDeploy.Add_Click({
         [System.Windows.Forms.MessageBox]::Show("首次全新安装请把必填项（1、2、4、5、6）填写完整！`n`n（如果您之前已经安装过，只是想更新版本，请直接点击上方的绿色【↻ 老用户一键无损升级】按钮！）", "提示", "OK", "Warning") | Out-Null
         return
     }
+    if ($pClientId -eq $pClientSec) {
+        [System.Windows.Forms.MessageBox]::Show("检测到您把【第 4 栏 客户端 ID】和【第 5 栏 客户端密钥】填成了完全一样的一串字符！`n`n请回到 Patreon 客户端展开钥匙：第 1 行白字拖选填第 4 栏，第 1 个灰框复制填第 5 栏！", "钥匙填重警告", "OK", "Error") | Out-Null
+        return
+    }
+    if ($pClientId.StartsWith("cfut_") -or $pClientSec.StartsWith("cfut_")) {
+        [System.Windows.Forms.MessageBox]::Show("检测到您把 Cloudflare 的令牌 (cfut_...) 误粘进了 Patreon 钥匙栏（第 4/5 栏）！请检查后重新粘贴。", "钥匙填错警告", "OK", "Error") | Out-Null
+        return
+    }
+
+    # Pre-verify Patreon Client ID + Client Secret pair (catches swapped Row 4/5 or Creator Access Token!)
+    try {
+        $chkClient = New-Object System.Net.Http.HttpClient
+        $chkClient.Timeout = [TimeSpan]::FromSeconds(5)
+        $chkClient.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "PatreonGateSetupCheck/1.0") | Out-Null
+        $chkForm = New-Object System.Net.Http.FormUrlEncodedContent(@(
+            (New-Object "System.Collections.Generic.KeyValuePair[string,string]" ("grant_type", "authorization_code")),
+            (New-Object "System.Collections.Generic.KeyValuePair[string,string]" ("code", "setup_preflight_probe")),
+            (New-Object "System.Collections.Generic.KeyValuePair[string,string]" ("client_id", $pClientId)),
+            (New-Object "System.Collections.Generic.KeyValuePair[string,string]" ("client_secret", $pClientSec)),
+            (New-Object "System.Collections.Generic.KeyValuePair[string,string]" ("redirect_uri", "https://example.com"))
+        ))
+        $chkResp = $chkClient.PostAsync("https://www.patreon.com/api/oauth2/token", $chkForm).GetAwaiter().GetResult()
+        $chkBody = $chkResp.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+        $chkClient.Dispose()
+        if ($chkBody -match '"error"\s*:\s*"invalid_client"') {
+            [System.Windows.Forms.MessageBox]::Show(
+                "⛔ Patreon 钥匙核验失败：您填错了【第 4 栏】或【第 5 栏】！`n`n最常见错因（99% 的人都踩过）：`n• Patreon 页面上的【客户端 ID】是一行纯文字（右边没有复制小图标）！很多老师漏看了它，把下面第 1 个带复制按钮的【客户端密钥】粘进了第 4 栏，又把【创作者访问令牌】粘进了第 5 栏！`n`n正确填法（请点右上角 ★ 必看图文教程 看截图 3-B 红字 4、5）：`n• 第 4 栏：用鼠标左键拖选复制【客户端 ID】那行白字`n• 第 5 栏：点第 1 个灰色密码框右边的复制图标（客户端密钥）`n• 底下两行【创作者访问令牌 / 更新令牌】严禁触碰！",
+                "第 4 / 5 栏钥匙填错拦截",
+                "OK",
+                "Error"
+            ) | Out-Null
+            return
+        }
+    } catch {}
 
     $btnDeploy.Enabled = $false
     $btnQuickUpgrade.Enabled = $false
