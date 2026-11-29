@@ -1545,6 +1545,17 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
 
     function T() { return STATE.dict[curLang] || STATE.dict.en; }
     function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+    function formatIpHtml(ipStr) {
+      const s = String(ipStr || "-").trim();
+      if (!s.includes(":") || s.length <= 22) {
+        return '<span style="white-space:nowrap;font-family:ui-monospace,Consolas,monospace;font-size:11.5px">' + esc(s) + '</span>';
+      }
+      const parts = s.split(":");
+      const splitAt = parts.length > 4 ? 4 : Math.max(1, Math.ceil((parts.length - 1) / 2));
+      const line1 = parts.slice(0, splitAt).join(":") + ":";
+      const line2 = parts.slice(splitAt).join(":");
+      return '<div style="white-space:nowrap;line-height:1.38;font-family:ui-monospace,Consolas,monospace;font-size:11.5px">' + esc(line1) + '<br>' + esc(line2) + '</div>';
+    }
 
     function showToast(msg, isErr = false) {
       const el = document.getElementById("toast");
@@ -2723,7 +2734,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
                     <td><code>\${esc(f.item)}</code></td>
                     <td>
                       <div><strong>\${esc(f.userName)}</strong> <span style="color:#38bdf8">(#\${esc(f.userId)})</span></div>
-                      <div style="color:#94a3b8;font-size:12px">\${esc(f.userEmail || "-")}</div>
+                      <div style="color:#94a3b8;font-size:12px;max-width:220px;word-break:break-all">\${esc(f.userEmail || "-")}</div>
                     </td>
                     <td>
                       <div style="margin-bottom:4px">
@@ -2732,11 +2743,11 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
                       </div>
                       <div>\${flagsHtml}</div>
                     </td>
-                    <td style="max-width:250px;word-break:break-word">
+                    <td style="min-width:190px;max-width:280px;word-break:break-word">
                       <div style="color:\${isOk ? '#4ade80' : '#fca5a5'};font-weight:600">\${esc(f.detailEn)}</div>
                       \${f.deliveredUrl ? \`<div style="color:#64748b;font-size:11.5px">\${esc(f.deliveredUrl)}</div>\` : ""}
                     </td>
-                    <td style="color:#94a3b8;font-size:12px;white-space:nowrap">\${esc(f.ipTag)}</td>
+                    <td style="color:#94a3b8">\${formatIpHtml(f.ipTag)}</td>
                     <td style="white-space:nowrap">
                       \${String(f.userId) !== String(STATE.adminUser.userId)
                         ? \`<button class="btn \${isBlocked ? 'ghost' : 'danger'}" style="padding:4px 9px;font-size:11.5px" onclick="toggleBlockUser('\${esc(f.userId)}')">\${esc(isBlocked ? t.btn_unban : t.btn_ban)}</button>\`
@@ -2795,7 +2806,7 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
                   <td><code>\${esc(l.reward_item)}</code></td>
                   <td>
                     <div><strong>\${esc(l.patreon_username)}</strong> <span style="color:#38bdf8">(#\${esc(l.patreon_user_id)})</span></div>
-                    <div style="color:#94a3b8;font-size:12px">\${esc(l.patreon_email || "-")}</div>
+                    <div style="color:#94a3b8;font-size:12px;max-width:220px;word-break:break-all">\${esc(l.patreon_email || "-")}</div>
                   </td>
                   <td>
                     <div style="margin-bottom:4px">
@@ -2804,11 +2815,11 @@ function renderAdminDashboard(origin, lang, adminUser, config, recentFeed, allDe
                     </div>
                     <div>\${flagsHtml}</div>
                   </td>
-                  <td style="max-width:240px;word-break:break-all">
+                  <td style="min-width:190px;max-width:270px;word-break:break-word">
                     <div style="color:#4ade80;font-weight:600">\${esc(l.unlocked_tiers)}</div>
                     <div style="color:#64748b;font-size:11.5px">\${esc(l.delivered_url)}</div>
                   </td>
-                  <td style="color:#94a3b8;font-size:12px">\${(l.ip_history || []).map(esc).join("<br>")}</td>
+                  <td style="color:#94a3b8">\${(l.ip_history || []).map(formatIpHtml).join('<div style="height:4px"></div>')}</td>
                   <td style="white-space:nowrap">
                     <button class="btn ghost" style="padding:4px 9px;font-size:11.5px;margin-right:4px" onclick="copyEnglishProof(\${idx})">\${esc(t.btn_copy_proof)}</button>
                     \${String(l.patreon_user_id) !== String(STATE.adminUser.userId)
