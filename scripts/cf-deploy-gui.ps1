@@ -177,7 +177,7 @@ $btnOpenGuide.Add_Click({
 $form.Controls.Add($btnOpenGuide)
 
 $lblSub = New-Object System.Windows.Forms.Label
-$lblSub.Text = "请先登录好 Cloudflare 与 Patreon 账号（开通 R2 直接绑自己的 PayPal 即可，$0/月 + 9.85GB 自动防超额保护）。"
+$lblSub.Text = "请先登录好 Cloudflare 与 Patreon 账号（开通 R2 直接绑自己的 PayPal 即可，`$0/月 + 9.85GB 自动防超额保护）。"
 $lblSub.ForeColor = [System.Drawing.Color]::FromArgb(148, 163, 184)
 $lblSub.Location = New-Object System.Drawing.Point(24, 44)
 $lblSub.Size = New-Object System.Drawing.Size(615, 32)
@@ -590,7 +590,7 @@ $btnDeploy.Add_Click({
             }
         } catch {
             Start-Process "https://dash.cloudflare.com/$accountId/r2/overview"
-            throw "检测到您的 Cloudflare 账号尚未激活免费 R2 网盘！`n`n已自动为您在浏览器弹开 R2 开通页面：付款方式直接绑定您自己的 PayPal 即可（$0/月，享 10GB 免费空间且内置 9.85GB 防超额拉闸），点击蓝色激活按钮后回来再点一次开始即可！"
+            throw "检测到您的 Cloudflare 账号尚未激活免费 R2 网盘！`n`n已自动为您在浏览器弹开 R2 开通页面：付款方式直接绑定您自己的 PayPal 即可（`$0/月，享 10GB 免费空间且内置 9.85GB 防超额拉闸），点击蓝色激活按钮后回来再点一次开始即可！"
         }
 
         Write-GuiLog "[4/5] 正在上传 worker.js 并写入硬件加密 Secrets..."
