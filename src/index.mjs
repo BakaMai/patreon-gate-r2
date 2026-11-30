@@ -560,34 +560,43 @@ function normalizeRecentFeedList(rawList, creatorUid = "") {
   const perUid = new Map();
   for (const item of chronological) {
     const tMs = Date.parse(item.at) || Date.now();
+    const isQuotaEvt = item.item === "dl-quota";
     const st = perUid.get(item.userId) || { count: 0, tsList: [], minGap: null, ips: new Set() };
-    if (st.tsList.length > 0) {
-      const gap = Math.max(0, Math.round((tMs - st.tsList[st.tsList.length - 1]) / 1000));
-      st.minGap = st.minGap === null ? gap : Math.min(st.minGap, gap);
-    }
-    st.count += 1;
-    st.tsList = st.tsList.filter((prevTs) => tMs - prevTs <= BURST_WINDOW_MS);
-    st.tsList.push(tMs);
     st.ips.add(item.ipTag);
+
+    if (!isQuotaEvt) {
+      if (st.tsList.length > 0) {
+        const gap = Math.max(0, Math.round((tMs - st.tsList[st.tsList.length - 1]) / 1000));
+        st.minGap = st.minGap === null ? gap : Math.min(st.minGap, gap);
+      }
+      st.count += 1;
+      st.tsList = st.tsList.filter((prevTs) => tMs - prevTs <= BURST_WINDOW_MS);
+      st.tsList.push(tMs);
+    } else {
+      st.tsList = st.tsList.filter((prevTs) => tMs - prevTs <= BURST_WINDOW_MS);
+    }
     perUid.set(item.userId, st);
 
-    if (item.uidHits === null) item.uidHits = st.count;
-    if (item.burst10m === null) item.burst10m = st.tsList.length;
-    if (item.minGapSec === null) item.minGapSec = st.minGap;
-    if (!item.riskFlags) {
-      const countries = new Set(
-        Array.from(st.ips)
-          .map((s) => (s.match(/\(([A-Z]+)\)$/) || [])[1])
-          .filter(Boolean),
-      );
-      const flags = [];
+    item.uidHits = Math.max(1, st.count);
+    item.burst10m = Math.max(isQuotaEvt ? 0 : 1, st.tsList.length);
+    item.minGapSec = st.minGap;
+
+    const countries = new Set(
+      Array.from(st.ips)
+        .map((s) => (s.match(/\(([A-Z]+)\)$/) || [])[1])
+        .filter(Boolean),
+    );
+    const flags = [];
+    if (isQuotaEvt) {
+      flags.push("DAILY_QUOTA_CAP");
+    } else {
       if (item.burst10m >= 4) flags.push(`RAPID_BURST_10M(${item.burst10m})`);
       if (item.minGapSec !== null && item.minGapSec <= 15) flags.push(`BOT_INTERVAL(${item.minGapSec}s)`);
-      if (st.ips.size >= 3) flags.push(`MULTI_IP(${st.ips.size})`);
-      if (countries.size >= 2) flags.push(`MULTI_COUNTRY(${Array.from(countries).join("/")})`);
-      if (item.isCreatorSelf) flags.push("CREATOR_PREVIEW");
-      item.riskFlags = flags;
     }
+    if (st.ips.size >= 3) flags.push(`MULTI_IP(${st.ips.size})`);
+    if (countries.size >= 2) flags.push(`MULTI_COUNTRY(${Array.from(countries).join("/")})`);
+    if (item.isCreatorSelf) flags.push("CREATOR_PREVIEW");
+    item.riskFlags = flags;
   }
 
   return chronological.reverse();
@@ -598,15 +607,33 @@ async function recordRecentFeedEvent(env, info) {
   if (!env.GATE_KV) return;
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
+  const itemKey = String(info.itemKey || "default");
+  const isQuotaEvt = itemKey === "dl-quota";
   try {
     const raw = (await env.GATE_KV.get(KV_RECENT_FEED_KEY, "json")) || [];
     const list = normalizeRecentFeedList(raw, info.creatorUid || "");
-    const sameUid = list.filter((x) => String(x.userId) === String(info.userId));
 
-    const uidHits = sameUid.length + 1;
-    let minGapSec = sameUid.length > 0 && typeof sameUid[0].minGapSec === "number" ? sameUid[0].minGapSec : null;
-    if (sameUid.length > 0) {
-      const prevMs = Date.parse(sameUid[0].at);
+    if (
+      isQuotaEvt &&
+      list.length > 0 &&
+      list[0].item === "dl-quota" &&
+      String(list[0].userId) === String(info.userId) &&
+      nowMs - (Date.parse(list[0].at) || 0) <= 60000
+    ) {
+      list[0].at = nowIso;
+      list[0].detailEn = String(info.detailEn || list[0].detailEn);
+      list[0].deliveredUrl = String(info.deliveredUrl || list[0].deliveredUrl);
+      await env.GATE_KV.put(KV_RECENT_FEED_KEY, JSON.stringify(list));
+      return;
+    }
+
+    const sameUid = list.filter((x) => String(x.userId) === String(info.userId));
+    const sameUidAuth = sameUid.filter((x) => x.item !== "dl-quota");
+
+    const uidHits = isQuotaEvt ? Math.max(1, sameUidAuth.length) : sameUidAuth.length + 1;
+    let minGapSec = sameUidAuth.length > 0 && typeof sameUidAuth[0].minGapSec === "number" ? sameUidAuth[0].minGapSec : null;
+    if (!isQuotaEvt && sameUidAuth.length > 0) {
+      const prevMs = Date.parse(sameUidAuth[0].at);
       if (Number.isFinite(prevMs)) {
         const gap = Math.max(0, Math.round((nowMs - prevMs) / 1000));
         minGapSec = minGapSec === null ? gap : Math.min(minGapSec, gap);
@@ -614,10 +641,10 @@ async function recordRecentFeedEvent(env, info) {
     }
 
     const burst10m =
-      sameUid.filter((x) => {
+      sameUidAuth.filter((x) => {
         const t = Date.parse(x.at);
         return Number.isFinite(t) && nowMs - t <= BURST_WINDOW_MS;
-      }).length + 1;
+      }).length + (isQuotaEvt ? 0 : 1);
 
     const ipSet = new Set(sameUid.map((x) => x.ipTag).filter(Boolean));
     ipSet.add(info.ipTag);
@@ -628,8 +655,12 @@ async function recordRecentFeedEvent(env, info) {
     );
 
     const riskFlags = [];
-    if (burst10m >= 4) riskFlags.push(`RAPID_BURST_10M(${burst10m})`);
-    if (minGapSec !== null && minGapSec <= 15) riskFlags.push(`BOT_INTERVAL(${minGapSec}s)`);
+    if (isQuotaEvt) {
+      riskFlags.push("DAILY_QUOTA_CAP");
+    } else {
+      if (burst10m >= 4) riskFlags.push(`RAPID_BURST_10M(${burst10m})`);
+      if (minGapSec !== null && minGapSec <= 15) riskFlags.push(`BOT_INTERVAL(${minGapSec}s)`);
+    }
     if (ipSet.size >= 3) riskFlags.push(`MULTI_IP(${ipSet.size})`);
     if (countries.size >= 2) riskFlags.push(`MULTI_COUNTRY(${Array.from(countries).join("/")})`);
     if (info.isCreatorSelf) riskFlags.push("CREATOR_PREVIEW");
@@ -637,7 +668,7 @@ async function recordRecentFeedEvent(env, info) {
     const entry = {
       status: info.status === "DELIVERED" ? "DELIVERED" : "BLOCKED",
       at: nowIso,
-      item: String(info.itemKey || "default"),
+      item: itemKey,
       userId: String(info.userId || ""),
       userName: String(info.userName || ""),
       userEmail: String(info.userEmail || ""),
@@ -878,26 +909,40 @@ function renderFrontPage(lang, pageTitle, viewSpec, { status = 200, extraHeaders
       btn.style.pointerEvents = "none";
       btn.style.background = "#d97706";
 
+      const banner = document.getElementById("dlPrepBanner");
+      const bannerTxt = document.getElementById("dlPrepTxt");
+      const bannerFill = document.getElementById("dlPrepFill");
+      if (banner) banner.style.display = "block";
+      if (bannerFill) bannerFill.style.background = "";
+      if (activeDlTimer) clearInterval(activeDlTimer);
+
       // Start the REAL GET download IMMEDIATELY at t=0s in a hidden iframe so zero time is wasted!
+      // Read any 403/429 error directly in-place without sending a 2nd request or kicking the user off their MOD list!
       const dlFrame = document.createElement("iframe");
       dlFrame.style.display = "none";
       dlFrame.onload = () => {
         try {
-          if (dlFrame.contentDocument && dlFrame.contentDocument.getElementById("uiBadge")) {
+          const doc = dlFrame.contentDocument;
+          if (doc && doc.getElementById("uiBadge")) {
             if (activeDlTimer) { clearInterval(activeDlTimer); activeDlTimer = null; }
-            window.location.assign(url);
+            const errTitle = (doc.getElementById("uiTitle")?.textContent || "").trim();
+            const errDesc = (doc.getElementById("uiDesc")?.textContent || "").trim();
+            btn.removeAttribute("data-busy");
+            btn.style.opacity = "";
+            btn.style.pointerEvents = "";
+            btn.style.background = "#dc2626";
+            btn.textContent = "⛔ " + (errTitle || origLabel);
+            if (banner) banner.style.display = "block";
+            if (bannerFill) { bannerFill.style.width = "100%"; bannerFill.style.background = "#ef4444"; }
+            if (bannerTxt) bannerTxt.textContent = "⛔ " + (errTitle ? (errTitle + " — " + errDesc) : errDesc);
+            if (errTitle || errDesc) alert((errTitle ? ("⛔ " + errTitle + "\\n\\n") : "") + errDesc);
+            try { dlFrame.remove(); } catch {}
           }
         } catch {}
       };
       dlFrame.src = url;
       document.body.appendChild(dlFrame);
       setTimeout(() => { try { dlFrame.remove(); } catch {} }, 120000);
-
-      const banner = document.getElementById("dlPrepBanner");
-      const bannerTxt = document.getElementById("dlPrepTxt");
-      const bannerFill = document.getElementById("dlPrepFill");
-      if (banner) banner.style.display = "block";
-      if (activeDlTimer) clearInterval(activeDlTimer);
 
       let secLeft = 5;
       const updateTick = () => {
