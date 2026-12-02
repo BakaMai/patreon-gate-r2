@@ -2,7 +2,7 @@
 
 **Zero-Database Patreon OAuth 2.0 Gate + Built-in Free 10GB Cloudflare R2 MOD Hosting & Self-Destructing IP-Bound Links**
 
-[🇨🇳 简体中文图文保姆级教程 (11 Screenshots)](./README.md) | [🇺🇸 English Guide](./README.en.md)
+[🇨🇳 简体中文图文保姆级教程 (11 Screenshots)](./README.md) | [🇺🇸 English Guide](./README.en.md) | **[📦 Download Latest Windows 1-Click Pack (ZIP)](https://github.com/BakaMai/patreon-gate-r2/releases/latest/download/Patreon-Gate-R2-Beta.zip)**
 
 ---
 

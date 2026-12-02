@@ -2,10 +2,10 @@
 
 **自带 10GB 免费不限速云盘 · 免改解压密码 · 15分钟绑 IP 自毁直链的 Patreon 会员发放系统（Cloudflare Workers + R2 开源版）**
 
-[🇨🇳 简体中文说明](./README.md) | [🇺🇸 English Guide](./README.en.md)
+[🇨🇳 简体中文说明](./README.md) | [🇺🇸 English Guide](./README.en.md) | **[📦 点此直接下载最新 Windows 一键安装包 (ZIP)](https://github.com/BakaMai/patreon-gate-r2/releases/latest/download/Patreon-Gate-R2-Beta.zip)**
 
 > 💡 **为什么做这个工具？**
-> 不用每年花钱开第三方网盘 VIP，也不用每月手动改解压密码防泄露！借用 Cloudflare 官方赠送的 **R2 对象存储（前 10.00 GB 永久免费 + 全球下载 \$0 流量费 + 超出部分仅 \$0.15 / 10GB·月）**，直接在网页后台按档位建文件夹拖拽上传 MOD，自动为有效付费会员签发“15 分钟自毁”的高速直链，自动拦截 `\$0 Free` 免费关注者、7天试用白嫖党与拒付/退单账号！
+> 不用每年花钱开第三方网盘 VIP，也不用每月手动改解压密码防泄露！借用 Cloudflare 官方赠送的 **R2 对象存储（前 10.00 GB 永久免费 + 全球下载 \$0 流量费 + 超出部分仅 \$0.15 / 10GB·月）**，直接在网页后台按档位建文件夹拖拽上传 MOD，自动为有效付费会员签发“15 分钟自毁”的高速直链，自动拦截 `$0 Free` 免费关注者、7天试用白嫖党与拒付/退单账号！
 
 ---
 

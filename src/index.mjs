@@ -670,8 +670,8 @@ async function recordRecentFeedEvent(env, info) {
       at: nowIso,
       item: itemKey,
       userId: String(info.userId || ""),
-      userName: String(info.userName || ""),
-      userEmail: String(info.userEmail || ""),
+      userName: String(info.userName || sameUid[0]?.userName || ""),
+      userEmail: String(info.userEmail || sameUid[0]?.userEmail || ""),
       detailEn: String(info.detailEn || ""),
       deliveredUrl: String(info.deliveredUrl || ""),
       ipTag: String(info.ipTag || "127.0.0.1 (LOCAL)"),
@@ -3025,6 +3025,16 @@ export default {
       ]);
 
       if (!quotaResult.allowed) {
+        await recordRecentFeedEvent(env, {
+          status: "BLOCKED",
+          itemKey: "dl-quota",
+          userId: verified.userId,
+          detailEn: `24h distinct MOD download limit reached (${dailyCap}/${dailyCap})`,
+          deliveredUrl: verified.r2Key,
+          ipTag: getClientIpAndCountry(request).tag,
+          isCreatorSelf: false,
+          creatorUid: creatorId,
+        });
         return renderFrontPage(
           lang,
           "Daily Limit Reached",
